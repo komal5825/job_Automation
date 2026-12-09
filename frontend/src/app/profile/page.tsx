@@ -12,6 +12,58 @@ function SourceBadge({ source }: { source?: FieldSource }) {
   return <span className={`ml-2 rounded px-1.5 py-0.5 text-xs ${color}`}>{SOURCE_LABEL[source]}</span>;
 }
 
+type TriState = "" | "yes" | "no";
+const toTri = (v: unknown): TriState => (v === true ? "yes" : v === false ? "no" : "");
+const fromTri = (v: TriState) => (v === "yes" ? true : v === "no" ? false : null);
+
+/** Facts used by hard eligibility checks. Left blank = unknown, and matching asks you instead of guessing. */
+function EligibilityFacts({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
+  const wa = profile.work_authorization as { country?: string; authorized?: boolean; requires_sponsorship?: boolean };
+  const [country, setCountry] = useState(wa.country ?? "");
+  const [authorized, setAuthorized] = useState<TriState>(toTri(wa.authorized));
+  const [sponsor, setSponsor] = useState<TriState>(toTri(wa.requires_sponsorship));
+  const [prefLocs, setPrefLocs] = useState(profile.preferred_locations.join(", "));
+  const [msg, setMsg] = useState<string | null>(null);
+  const sel = "rounded border px-2 py-1.5 text-sm";
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      onSaved(await api<Profile>("/profile", { method: "PUT", body: JSON.stringify({
+        work_authorization: { country: country || null, authorized: fromTri(authorized), requires_sponsorship: fromTri(sponsor) },
+        preferred_locations: prefLocs.split(",").map((x) => x.trim()).filter(Boolean),
+      }) }));
+      setMsg("Saved. Approve the profile again to use it.");
+    } catch (err) {
+      setMsg((err as Error).message);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-3 rounded border bg-white p-6 text-sm">
+      <h2 className="font-semibold">Eligibility details<SourceBadge source={profile.field_sources.work_authorization} /></h2>
+      <p className="text-zinc-600">Used to check jobs that require work authorization or a location. Leave blank if unsure; those jobs go to Needs review.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span>Authorized to work in</span>
+        <input className={sel} placeholder="Country, e.g. India" value={country} onChange={(e) => setCountry(e.target.value)} />
+        <select className={sel} value={authorized} onChange={(e) => setAuthorized(e.target.value as TriState)}>
+          <option value="">Not stated</option><option value="yes">Yes</option><option value="no">No</option>
+        </select>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span>Need visa sponsorship?</span>
+        <select className={sel} value={sponsor} onChange={(e) => setSponsor(e.target.value as TriState)}>
+          <option value="">Not stated</option><option value="yes">Yes</option><option value="no">No</option>
+        </select>
+      </div>
+      <label className="block space-y-1"><span>Locations you can work from</span>
+        <input className="w-full rounded border px-2 py-1.5" placeholder="Pune, Bengaluru, Remote" value={prefLocs} onChange={(e) => setPrefLocs(e.target.value)} /></label>
+      <button className="rounded border px-3 py-1.5">Save eligibility details</button>
+      {msg && <p className="text-zinc-700">{msg}</p>}
+    </form>
+  );
+}
+
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [form, setForm] = useState({ full_name: "", location: "", skills: "", experience_summary: "" });
@@ -97,6 +149,7 @@ export default function ProfilePage() {
           )}
         </div>
       </form>
+      {profile && <EligibilityFacts key={profile.profile_version} profile={profile} onSaved={load} />}
       {profile && (
         <div className="space-y-3 rounded border bg-white p-6 text-sm">
           <div className="flex items-center justify-between">
