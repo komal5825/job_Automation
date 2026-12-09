@@ -1,6 +1,6 @@
-# ATS System — Phase 1 foundation
+# ATS System
 
-AI-assisted job discovery and application tracking. This is Phase 1 of the PRD: scaffold, auth, candidate profile.
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile) and Phase 2 (resume upload, extraction, review).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
@@ -44,7 +44,7 @@ So the PRD's `POST /api/auth/register|login` are replaced by Supabase, and `GET 
 cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase needed
 ```
 
-## API (Phase 1)
+## API
 | Method | Path | Notes |
 |---|---|---|
 | GET | /api/health | |
@@ -52,6 +52,19 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/profile | 404 until created |
 | PUT | /api/profile | partial update; `source` = resume/manual/ai tags each field; bumps version, snapshots it, resets approval |
 | POST | /api/profile/approve | user confirms profile before automation may use it |
+| PUT | /api/profile/review | save a reviewed extraction; edited fields tagged manual, rest resume; approves |
+| POST | /api/resumes/upload | multipart `file` (PDF/DOCX, ≤5 MB, magic-byte checked); becomes master |
+| GET | /api/resumes | list |
+| GET | /api/resumes/{id} · /text · /download | metadata, extracted text, original file |
+| POST | /api/resumes/{id}/parse | returns a profile draft + per-field confidence; saves nothing |
+| DELETE | /api/resumes/{id} | removes file and record |
+
+## Resume extraction
+`EXTRACTOR=heuristic` (default) uses rules and section headings, no AI needed.
+`EXTRACTOR=ollama` uses a local model ([Ollama](https://ollama.com), e.g. `ollama pull llama3.1:8b`), then drops any
+skill, employer, school, project or certification not literally found in the resume. If Ollama is down it falls back to rules.
+Fields are marked "Check this" or "Not found" in the review screen; location and work authorization are never guessed.
+Resume files are stored locally under `STORAGE_DIR` (local-first, PRD 13.2).
 
 ## Design choices worth knowing
 - **Provenance:** `field_sources` records whether each field came from the resume, the user, or AI (PRD 5.1).

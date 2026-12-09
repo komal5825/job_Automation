@@ -6,8 +6,8 @@ Guiding rule from PRD §20: one reliable end-to-end workflow before more platfor
 | # | Phase | Status | Key deliverables | Exit check |
 |---|---|---|---|---|
 | 1 | Foundation | **Done (scaffold)** | FastAPI + Next.js + Supabase Auth, users/profile tables, provenance, versioning, approval gate, RLS | 9 backend tests pass; frontend builds |
-| 2 | Resume processing | Next | Upload to private Supabase Storage bucket; `resumes` table; PDF (pypdf) / DOCX (python-docx) text; LLM extraction behind `ResumeExtractor` interface → `PUT /profile` with `source=resume`; review UI | Upload sample → profile filled, user can correct + approve |
-| 3 | Job discovery | Blocked on decision 1-2 | `jobs` table, `JobSource` plugin interface, normalizer, dedupe key (platform id → canonical URL → company+title+location hash), APScheduler 9/13/18 in user TZ | One source returns normalized, de-duplicated jobs |
+| 2 | Resume processing | **Done** | Upload to local storage (Supabase Storage optional later); `resumes` table; PDF (pypdf) / DOCX (python-docx) text; LLM extraction behind `ResumeExtractor` interface → `PUT /profile` with `source=resume`; review UI | Upload sample → profile filled, user can correct + approve |
+| 3 | Job discovery | Next (needs decision 1-2) | `jobs` table, `JobSource` plugin interface, normalizer, dedupe key (platform id → canonical URL → company+title+location hash), APScheduler 9/13/18 in user TZ | One source returns normalized, de-duplicated jobs |
 | 4 | Matching | | Hard gates first, then weighted score (30/25/20/15/10), embeddings for semantic part, fresher rule, `job_matches` w/ `model_version` | Hand-labelled set of ~50 JDs; measure FP/FN |
 | 5 | Resume tailoring | | Generate from profile **version snapshot** only; post-check that every skill/employer/date in output exists in snapshot; DOCX + PDF; `tailored_resumes` | Zero unsupported claims on test set |
 | 6 | Desktop agent | | Python agent (Playwright) first, Tauri shell later; register/heartbeat; task lease + idempotency key; pause on CAPTCHA/OTP/unknown field; `automation_tasks`, `desktop_agents` | Agent survives network drop without double submit |

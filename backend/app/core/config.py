@@ -12,6 +12,13 @@ class Settings(BaseSettings):
     jwt_audience: str = "authenticated"
     cors_origins: str = "http://localhost:3000"
 
+    storage_dir: str = "./storage"
+    max_upload_mb: int = 5
+
+    extractor: str = "heuristic"  # heuristic | ollama
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.1:8b"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

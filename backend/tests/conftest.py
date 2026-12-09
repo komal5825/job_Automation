@@ -4,6 +4,7 @@ import uuid
 
 os.environ["DATABASE_URL"] = "sqlite:///./test.db"
 os.environ["SUPABASE_JWT_SECRET"] = "test-secret-at-least-32-bytes-long!!"
+os.environ["EXTRACTOR"] = "heuristic"
 
 import jwt
 import pytest
@@ -12,6 +13,12 @@ from fastapi.testclient import TestClient
 from app.db.base import Base
 from app.db.session import engine
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def storage_dir(tmp_path, monkeypatch):
+    from app.core.config import get_settings
+    monkeypatch.setattr(get_settings(), "storage_dir", str(tmp_path / "storage"))
 
 
 @pytest.fixture(autouse=True)

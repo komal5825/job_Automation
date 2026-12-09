@@ -15,7 +15,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API}/api${path}`, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },
@@ -24,7 +24,20 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, typeof body.detail === "string" ? body.detail : res.statusText);
   }
-  return res.json();
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+/** Downloads a protected file and opens the browser's save dialog. */
+export async function download(path: string, fileName: string) {
+  const { data } = await createClient().auth.getSession();
+  const res = await fetch(`${API}/api${path}`, {
+    headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+  });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export type FieldSource = "resume" | "manual" | "ai";
@@ -37,14 +50,55 @@ export type Profile = {
   preferred_locations: string[];
   experience_summary: string | null;
   skills: string[];
-  education: { institution: string; degree?: string }[];
-  experience: { company: string; title: string }[];
-  projects: { name: string; description?: string }[];
-  certifications: { name: string }[];
-  links: { label: string; url: string }[];
+  education: Education[];
+  experience: Experience[];
+  projects: Project[];
+  certifications: Certification[];
+  links: Link[];
   work_authorization: Record<string, unknown>;
   field_sources: Record<string, FieldSource>;
   is_approved: boolean;
   profile_version: number;
   updated_at: string;
+};
+
+export type Education = { institution: string; degree?: string | null; field_of_study?: string | null;
+  start_date?: string | null; end_date?: string | null; grade?: string | null };
+export type Experience = { company: string; title: string; start_date?: string | null; end_date?: string | null;
+  is_internship?: boolean; description?: string | null };
+export type Project = { name: string; description?: string | null; skills?: string[]; url?: string | null };
+export type Certification = { name: string; issuer?: string | null; issued_date?: string | null };
+export type Link = { label: string; url: string };
+
+export type Draft = {
+  full_name: string | null;
+  contact_details: { email?: string | null; phone?: string | null };
+  location: string | null;
+  experience_summary: string | null;
+  education: Education[];
+  experience: Experience[];
+  skills: string[];
+  projects: Project[];
+  certifications: Certification[];
+  links: Link[];
+};
+
+export type Confidence = "high" | "low" | "missing";
+
+export type Extraction = {
+  resume_id: string;
+  extractor: string;
+  draft: Draft;
+  confidence: Partial<Record<keyof Draft, Confidence>>;
+  warnings: string[];
+};
+
+export type Resume = {
+  id: string;
+  file_name: string;
+  file_type: "pdf" | "docx";
+  size_bytes: number;
+  is_master: boolean;
+  has_text: boolean;
+  created_at: string;
 };

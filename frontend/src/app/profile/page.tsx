@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api, ApiError, type FieldSource, type Profile } from "@/lib/api";
 
 const SOURCE_LABEL: Record<FieldSource, string> = { resume: "From resume", manual: "Entered by you", ai: "AI generated" };
@@ -96,6 +97,19 @@ export default function ProfilePage() {
           )}
         </div>
       </form>
+      {profile && (
+        <div className="space-y-3 rounded border bg-white p-6 text-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">From your resume</h2>
+            <Link href="/resume" className="underline">Re-import or edit in detail</Link>
+          </div>
+          <p><b>Education</b><SourceBadge source={src.education} />: {profile.education.map((e) => [e.degree, e.institution].filter(Boolean).join(", ")).join(" · ") || "None"}</p>
+          <p><b>Experience</b><SourceBadge source={src.experience} />: {profile.experience.map((e) => `${e.title} at ${e.company}`).join(" · ") || "None"}</p>
+          <p><b>Projects</b><SourceBadge source={src.projects} />: {profile.projects.map((p) => p.name).join(" · ") || "None"}</p>
+          <p><b>Certifications</b><SourceBadge source={src.certifications} />: {profile.certifications.map((c) => c.name).join(" · ") || "None"}</p>
+        </div>
+      )}
+      {!profile && <Link href="/resume" className="underline">Start by uploading your resume</Link>}
     </section>
   );
 }

@@ -14,6 +14,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b bg-white">
           <nav className="mx-auto flex max-w-4xl items-center gap-6 px-6 py-3 text-sm">
             <Link href="/" className="font-semibold">ATS System</Link>
+            <Link href="/resume">Resume</Link>
             <Link href="/profile">Profile</Link>
             <Link href="/login" className="ml-auto">Sign in</Link>
           </nav>
