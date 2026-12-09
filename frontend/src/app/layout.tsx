@@ -16,6 +16,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="font-semibold">ATS System</Link>
             <Link href="/resume">Resume</Link>
             <Link href="/profile">Profile</Link>
+            <Link href="/jobs">Jobs</Link>
+            <Link href="/settings">Settings</Link>
             <Link href="/login" className="ml-auto">Sign in</Link>
           </nav>
         </header>

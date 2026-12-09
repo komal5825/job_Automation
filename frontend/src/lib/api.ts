@@ -102,3 +102,64 @@ export type Resume = {
   has_text: boolean;
   created_at: string;
 };
+
+export type JobStatus = "discovered" | "filtered" | "duplicate";
+
+export type Job = {
+  id: string;
+  source: "greenhouse" | "lever";
+  company_name: string;
+  job_title: string;
+  job_url: string;
+  apply_url: string | null;
+  location: string | null;
+  work_mode: string | null;
+  employment_type: string | null;
+  department: string | null;
+  posted_at: string | null;
+  is_active: boolean;
+  status: JobStatus;
+  filter_reasons: string[];
+  duplicate_of_job_id: string | null;
+  discovered_at: string;
+};
+
+export type JobDetail = Job & { job_description: string };
+export type JobPage = { items: Job[]; total: number; counts: Partial<Record<JobStatus, number>> };
+
+export type Run = {
+  id: string;
+  trigger: "manual" | "schedule";
+  slot: string | null;
+  status: "running" | "succeeded" | "partial" | "failed";
+  stats: Record<string, number>;
+  errors: { source: string; error: string }[];
+  started_at: string;
+  finished_at: string | null;
+};
+
+export type Source = {
+  id: string;
+  provider: "greenhouse" | "lever";
+  board_token: string;
+  company_name: string;
+  region: "us" | "eu";
+  enabled: boolean;
+  last_fetched_at: string | null;
+  last_error: string | null;
+  open_jobs: number | null;
+};
+
+export type Preferences = {
+  preferred_titles: string[];
+  locations: string[];
+  work_modes: ("remote" | "hybrid" | "onsite")[];
+  employment_types: string[];
+  excluded_companies: string[];
+  included_companies: string[];
+  required_skills: string[];
+  max_age_days: number;
+  discovery_enabled: boolean;
+  discovery_times: string[];
+  timezone: string;
+};

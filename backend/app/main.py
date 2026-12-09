@@ -1,10 +1,24 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, health, profile, resumes
+from app.api.routes import auth, health, jobs, preferences, profile, resumes, sources
 from app.core.config import get_settings
 
-app = FastAPI(title="ATS System API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    sched = None
+    if get_settings().enable_scheduler:
+        from app.services.discovery.scheduler import start
+        sched = start()
+    yield
+    if sched:
+        sched.shutdown(wait=False)
+
+
+app = FastAPI(title="ATS System API", version="0.3.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -14,7 +28,5 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-app.include_router(health.router, prefix="/api")
-app.include_router(auth.router, prefix="/api")
-app.include_router(profile.router, prefix="/api")
-app.include_router(resumes.router, prefix="/api")
+for r in (health, auth, profile, resumes, preferences, sources, jobs):
+    app.include_router(r.router, prefix="/api")

@@ -1,6 +1,6 @@
 # ATS System
 
-AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile) and Phase 2 (resume upload, extraction, review).
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
@@ -58,6 +58,13 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/resumes/{id} · /text · /download | metadata, extracted text, original file |
 | POST | /api/resumes/{id}/parse | returns a profile draft + per-field confidence; saves nothing |
 | DELETE | /api/resumes/{id} | removes file and record |
+| GET / PUT | /api/preferences | filters, search times, time zone |
+| GET / POST | /api/sources | company boards followed; POST checks the board exists |
+| PATCH / DELETE | /api/sources/{id} | enable/disable, remove |
+| POST | /api/jobs/discover | run discovery now |
+| GET | /api/jobs?status=&q=&active_only= | discovered / filtered / duplicate, with counts |
+| GET | /api/jobs/{id} | full description |
+| GET | /api/discovery/runs | run history with stats and per-source errors |
 
 ## Resume extraction
 `EXTRACTOR=heuristic` (default) uses rules and section headings, no AI needed.
@@ -65,6 +72,18 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 skill, employer, school, project or certification not literally found in the resume. If Ollama is down it falls back to rules.
 Fields are marked "Check this" or "Not found" in the review screen; location and work authorization are never guessed.
 Resume files are stored locally under `STORAGE_DIR` (local-first, PRD 13.2).
+
+## Job discovery
+Sources are company boards on [Greenhouse](https://developers.greenhouse.io/job-board) and
+[Lever](https://github.com/lever/postings-api), both public, documented listing APIs (no scraping, no login).
+Add a company in Settings using the board name from its careers URL.
+
+Each run: fetch every followed board → normalize → upsert (unique per source + job id) → link to the user →
+mark cross-source duplicates (same company + title + location) → apply filters (reasons stored, unknown values never reject)
+→ mark jobs no longer on the board as closed. A failing board makes the run `partial`, not failed.
+
+Scheduling: set `ENABLE_SCHEDULER=true`. A one-minute tick runs each user's slots (default 09:00, 13:00, 18:00 in their
+time zone) once each; a slot missed by up to 30 minutes still runs. Run a single API worker when the scheduler is on.
 
 ## Design choices worth knowing
 - **Provenance:** `field_sources` records whether each field came from the resume, the user, or AI (PRD 5.1).

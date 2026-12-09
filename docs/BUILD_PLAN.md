@@ -7,8 +7,8 @@ Guiding rule from PRD §20: one reliable end-to-end workflow before more platfor
 |---|---|---|---|---|
 | 1 | Foundation | **Done (scaffold)** | FastAPI + Next.js + Supabase Auth, users/profile tables, provenance, versioning, approval gate, RLS | 9 backend tests pass; frontend builds |
 | 2 | Resume processing | **Done** | Upload to local storage (Supabase Storage optional later); `resumes` table; PDF (pypdf) / DOCX (python-docx) text; LLM extraction behind `ResumeExtractor` interface → `PUT /profile` with `source=resume`; review UI | Upload sample → profile filled, user can correct + approve |
-| 3 | Job discovery | Next (needs decision 1-2) | `jobs` table, `JobSource` plugin interface, normalizer, dedupe key (platform id → canonical URL → company+title+location hash), APScheduler 9/13/18 in user TZ | One source returns normalized, de-duplicated jobs |
-| 4 | Matching | | Hard gates first, then weighted score (30/25/20/15/10), embeddings for semantic part, fresher rule, `job_matches` w/ `model_version` | Hand-labelled set of ~50 JDs; measure FP/FN |
+| 3 | Job discovery | **Done** (Greenhouse + Lever) | `jobs` table, `JobSource` plugin interface, normalizer, dedupe key (platform id → canonical URL → company+title+location hash), APScheduler 9/13/18 in user TZ | One source returns normalized, de-duplicated jobs |
+| 4 | Matching | Next | Hard gates first, then weighted score (30/25/20/15/10), embeddings for semantic part, fresher rule, `job_matches` w/ `model_version` | Hand-labelled set of ~50 JDs; measure FP/FN |
 | 5 | Resume tailoring | | Generate from profile **version snapshot** only; post-check that every skill/employer/date in output exists in snapshot; DOCX + PDF; `tailored_resumes` | Zero unsupported claims on test set |
 | 6 | Desktop agent | | Python agent (Playwright) first, Tauri shell later; register/heartbeat; task lease + idempotency key; pause on CAPTCHA/OTP/unknown field; `automation_tasks`, `desktop_agents` | Agent survives network drop without double submit |
 | 7 | Dashboard | | Daily overview, list, detail, Recharts analytics; unknown stays unknown | All PRD §15 dashboard criteria |
@@ -19,7 +19,7 @@ State machine (§6) and `applications` / `application_events` tables land with P
 
 ## Recommended answers to open decisions (§19)
 1. **Naukri workflows** — Must read [naukri.com/termsconditions](https://www.naukri.com/termsconditions) before Phase 3. No public job-seeker API is known; third-party scrapers exist but that doesn't make it permitted. If automated apply is disallowed, use Naukri for *assisted* apply only (agent pre-fills, user clicks submit). **Your call.**
-2. **First career-page ATS** — Greenhouse and Lever: both have public job-board JSON APIs for listings, so discovery is clean and permitted. Recommend starting here so the end-to-end flow isn't blocked on decision 1.
+2. **First career-page ATS** — **Decided: Greenhouse and Lever.** both have public job-board JSON APIs for listings, so discovery is clean and permitted. Recommend starting here so the end-to-end flow isn't blocked on decision 1.
 3. **Scheduler** — Local APScheduler inside the backend for MVP (zero cost). Cloud later.
 4. **Local models** — Ollama with an ~8B instruct model for extraction; small embedding model (e.g. nomic-embed-text) for similarity. Benchmark on target laptop.
 5. **Cloud AI** — Pluggable; opt-in per user, minimum data sent.
