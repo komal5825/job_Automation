@@ -103,7 +103,7 @@ export type Resume = {
   created_at: string;
 };
 
-export type JobStatus = "discovered" | "filtered" | "duplicate";
+export type JobStatus = "discovered" | "filtered" | "duplicate" | "eligible" | "needs_review" | "skipped";
 
 export type Job = {
   id: string;
@@ -122,6 +122,7 @@ export type Job = {
   filter_reasons: string[];
   duplicate_of_job_id: string | null;
   discovered_at: string;
+  match_score: number | null;
 };
 
 export type JobDetail = Job & { job_description: string };
@@ -159,7 +160,29 @@ export type Preferences = {
   included_companies: string[];
   required_skills: string[];
   max_age_days: number;
+  match_threshold: number;
   discovery_enabled: boolean;
   discovery_times: string[];
   timezone: string;
+};
+
+export type Gate = { name: string; result: "pass" | "fail" | "unknown"; detail: string };
+
+export type Match = {
+  id: string;
+  job_id: string;
+  profile_version: number;
+  match_score: number;
+  threshold: number;
+  score_breakdown: Record<string, { score: number; weight: number; points: number; detail: string }>;
+  eligibility_result: "eligible" | "skipped" | "needs_review";
+  gates: Gate[];
+  matching_skills: string[];
+  missing_requirements: string[];
+  explanation: string[];
+  model_version: string;
+  user_decision: "eligible" | "skipped" | null;
+  user_feedback: "good_match" | "bad_match" | null;
+  created_at: string;
+  disclaimer: string;
 };

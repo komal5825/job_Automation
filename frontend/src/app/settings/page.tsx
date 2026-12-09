@@ -132,6 +132,9 @@ function PreferencesForm() {
       <label className="block space-y-1"><span className="text-sm font-medium">Only jobs posted in the last N days</span>
         <input type="number" min={1} max={365} className={input} value={p.max_age_days}
           onChange={(e) => setP({ ...p, max_age_days: Number(e.target.value) })} /></label>
+      <label className="block space-y-1"><span className="text-sm font-medium">Match threshold (jobs scoring at least this are eligible)</span>
+        <input type="number" min={0} max={100} className={input} value={p.match_threshold}
+          onChange={(e) => setP({ ...p, match_threshold: Number(e.target.value) })} /></label>
       <div className="grid gap-4 sm:grid-cols-2">
         {field("times", "Automatic search times (24h)", "09:00, 13:00, 18:00")}
         <label className="block space-y-1"><span className="text-sm font-medium">Time zone</span>

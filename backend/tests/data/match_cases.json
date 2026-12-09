@@ -1,0 +1,56 @@
+{
+  "_note": "Hand-written job descriptions in the style of real Greenhouse/Lever postings, labelled with the expected outcome. Add real postings you've judged yourself to grow this set; run `python -m app.services.matching.evaluate tests/data/match_cases.json`.",
+  "candidates": {
+    "fresher_backend": {
+      "full_name": "Fresher", "location": "Pune", "preferred_locations": ["Pune", "Bengaluru", "Remote"],
+      "skills": ["Python", "FastAPI", "PostgreSQL", "React", "Git", "Docker", "REST APIs", "Data Structures"],
+      "education": [{"institution": "ABC Institute of Technology", "degree": "B.Tech in Computer Science", "end_date": "2026"}],
+      "experience": [{"company": "Acme Analytics", "title": "Software Intern", "start_date": "Jun 2025", "end_date": "Aug 2025",
+                      "is_internship": true, "description": "Built ETL jobs in Python and SQL; wrote REST APIs with FastAPI; unit tests with pytest"}],
+      "projects": [
+        {"name": "Job Tracker", "description": "Full-stack app with Next.js, FastAPI and PostgreSQL, deployed with Docker"},
+        {"name": "Expense Splitter", "description": "React app with a Python REST API backend and authentication"}],
+      "certifications": [], "work_authorization": {"country": "India", "authorized": true, "requires_sponsorship": false}
+    },
+    "data_analyst_3y": {
+      "full_name": "Analyst", "location": "Bengaluru", "preferred_locations": ["Bengaluru"],
+      "skills": ["SQL", "Excel", "Tableau", "Power BI", "Python", "Pandas", "Statistics"],
+      "education": [{"institution": "XYZ University", "degree": "B.Sc Statistics", "end_date": "2021"}],
+      "experience": [{"company": "RetailCo", "title": "Data Analyst", "start_date": "Jul 2021", "end_date": "Present",
+                      "description": "Built Tableau and Power BI dashboards, wrote SQL for sales reporting, A/B test analysis with Python and Pandas"}],
+      "projects": [], "certifications": [], "work_authorization": {}
+    }
+  },
+  "cases": [
+    {"id": "intern-backend", "candidate": "fresher_backend", "expected": "eligible",
+     "title": "Backend Engineering Intern",
+     "description": "About the role\nYou will build and test APIs that power our payments dashboard.\n\nWhat you'll do\n- Write REST APIs in Python\n- Work with PostgreSQL databases\n- Write unit tests\n\nRequirements\n- Pursuing B.Tech/B.E in Computer Science or related field\n- Good knowledge of Python and SQL\n- Familiar with Git\n\nNice to have\n- Docker\n- AWS"},
+    {"id": "sde1-fullstack", "candidate": "fresher_backend", "expected": "eligible",
+     "title": "Software Engineer I (Full Stack)",
+     "description": "What you'll do\n- Build features across our React frontend and Python backend\n- Design REST APIs and database schemas\n\nWhat we're looking for\n- 0-1 years of experience; freshers welcome\n- Bachelor's degree in Computer Science\n- JavaScript, React, Python\n- SQL databases such as PostgreSQL or MySQL\n- Strong data structures and algorithms\n\nGood to have\n- TypeScript, Docker"},
+    {"id": "senior-backend", "candidate": "fresher_backend", "expected": "skipped",
+     "title": "Senior Backend Engineer",
+     "description": "Responsibilities\n- Own the architecture of our distributed systems\n- Mentor engineers\n\nRequirements\n- 6+ years of experience building backend systems in Java or Go\n- Kafka, Kubernetes, microservices\n- System design at scale"},
+    {"id": "ml-research", "candidate": "fresher_backend", "expected": "skipped",
+     "title": "Machine Learning Engineer",
+     "description": "What you'll do\n- Train and deploy deep learning models for computer vision\n\nRequirements\n- MS or PhD in Computer Science or related field\n- 2+ years with PyTorch or TensorFlow\n- Strong background in deep learning and computer vision\n- MLOps experience"},
+    {"id": "us-sponsorship", "candidate": "fresher_backend", "expected": "skipped",
+     "title": "Junior Software Engineer",
+     "description": "What you'll do\n- Build Python services and REST APIs\n\nRequirements\n- Python, SQL, Git\n- Bachelor's degree in Computer Science\n- Must be authorized to work in the United States. We do not offer visa sponsorship."},
+    {"id": "location-locked", "candidate": "fresher_backend", "expected": "skipped",
+     "title": "Graduate Software Engineer",
+     "description": "Requirements\n- Python, React, SQL\n- Candidates must be based in Hyderabad.\n- Bachelor's degree"},
+    {"id": "frontend-only", "candidate": "fresher_backend", "expected": "skipped",
+     "title": "Frontend Engineer",
+     "description": "What you'll do\n- Build pixel-perfect UIs\n\nRequirements\n- 2+ years with Angular and TypeScript\n- HTML, CSS, Redux\n- Figma and UI/UX sense\n- GraphQL"},
+    {"id": "analyst-fit", "candidate": "data_analyst_3y", "expected": "eligible",
+     "title": "Data Analyst",
+     "description": "What you'll do\n- Build dashboards and reporting for the sales team\n- Run A/B test analysis\n\nRequirements\n- 2-4 years of experience in data analysis\n- Advanced SQL and Excel\n- Tableau or Power BI\n- Bachelor's degree in a quantitative field\n\nNice to have\n- Python"},
+    {"id": "analyst-unknown-auth", "candidate": "data_analyst_3y", "expected": "needs_review",
+     "title": "Business Analyst",
+     "description": "What you'll do\n- Build sales dashboards and run analysis with SQL\n\nRequirements\n- 2+ years of data analysis\n- SQL, Excel, Tableau\n- Statistics\n- Must be legally authorized to work in India."},
+    {"id": "analyst-vs-de", "candidate": "data_analyst_3y", "expected": "skipped",
+     "title": "Senior Data Engineer",
+     "description": "Responsibilities\n- Build streaming data pipelines\n\nRequirements\n- 5+ years in data engineering\n- Spark, Kafka, Airflow, Scala\n- AWS and Terraform\n- Snowflake or BigQuery"}
+  ]
+}

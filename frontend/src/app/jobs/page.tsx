@@ -2,16 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import MatchPanel from "@/components/MatchPanel";
 import { api, type JobDetail, type JobPage, type JobStatus, type Run } from "@/lib/api";
 
 const TABS: { key: JobStatus; label: string }[] = [
-  { key: "discovered", label: "Matches your filters" },
+  { key: "eligible", label: "Eligible" },
+  { key: "needs_review", label: "Needs review" },
+  { key: "skipped", label: "Skipped" },
+  { key: "discovered", label: "Not analyzed" },
   { key: "filtered", label: "Filtered out" },
   { key: "duplicate", label: "Duplicates" },
 ];
 
 export default function JobsPage() {
-  const [tab, setTab] = useState<JobStatus>("discovered");
+  const [tab, setTab] = useState<JobStatus>("eligible");
   const [q, setQ] = useState("");
   const [page, setPage] = useState<JobPage | null>(null);
   const [lastRun, setLastRun] = useState<Run | null>(null);
@@ -41,6 +45,19 @@ export default function JobsPage() {
     }
   }
 
+  async function analyzeAll() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/jobs/analyze-pending", { method: "POST" });
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="space-y-5">
       <div className="flex items-center gap-3">
@@ -54,7 +71,9 @@ export default function JobsPage() {
         <p className="text-sm text-zinc-600">
           Last search {new Date(lastRun.started_at).toLocaleString()} ({lastRun.trigger}):{" "}
           {lastRun.stats.fetched ?? 0} jobs checked, {lastRun.stats.new_matches ?? 0} new matches,{" "}
-          {lastRun.stats.filtered ?? 0} filtered, {lastRun.stats.duplicates ?? 0} duplicates.
+          {lastRun.stats.filtered ?? 0} filtered, {lastRun.stats.duplicates ?? 0} duplicates
+          {lastRun.stats.eligible !== undefined && `, ${lastRun.stats.eligible} eligible`}.
+          {lastRun.stats.awaiting_profile_approval ? <> <Link className="underline" href="/profile">Approve your profile</Link> to match jobs.</> : null}
           {lastRun.errors.length > 0 && (
             <span className="text-red-600"> Problems: {lastRun.errors.map((e) => `${e.source} (${e.error})`).join(", ")}</span>
           )}
@@ -64,6 +83,10 @@ export default function JobsPage() {
         <p className="rounded bg-amber-50 p-3 text-sm">No companies followed yet. <Link className="underline" href="/settings">Add some in Settings</Link>.</p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
+      {(page?.counts.discovered ?? 0) > 0 && (
+        <p className="text-sm">{page?.counts.discovered} jobs not analyzed yet.{" "}
+          <button className="underline" disabled={busy} onClick={analyzeAll}>Analyze them now</button></p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 border-b">
         {TABS.map((t) => (
@@ -81,6 +104,9 @@ export default function JobsPage() {
         {page?.items.map((j) => (
           <li key={j.id} className="cursor-pointer p-4 hover:bg-zinc-50" onClick={() => api<JobDetail>(`/jobs/${j.id}`).then(setOpen)}>
             <div className="flex items-baseline gap-2">
+              {j.match_score !== null && (
+                <span className={`rounded px-1.5 text-sm font-semibold ${j.match_score >= 70 ? "bg-green-100 text-green-800" : "bg-zinc-100"}`}>{j.match_score}</span>
+              )}
               <span className="font-medium">{j.job_title}</span>
               <span className="text-sm text-zinc-600">· {j.company_name}</span>
               <span className="ml-auto text-xs text-zinc-500">{j.source}</span>
@@ -101,6 +127,7 @@ export default function JobsPage() {
             <h2 className="text-xl font-semibold">{open.job_title}</h2>
             <p className="text-sm text-zinc-600">{open.company_name} · {open.location}</p>
             <a href={open.job_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm underline">View original posting</a>
+            <div className="mt-4"><MatchPanel key={open.id} jobId={open.id} duplicate={open.status === "duplicate"} onChange={load} /></div>
             <pre className="mt-4 whitespace-pre-wrap font-sans text-sm">{open.job_description}</pre>
           </aside>
         </div>

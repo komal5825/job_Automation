@@ -26,6 +26,7 @@ class PreferencesIn(BaseModel):
     included_companies: list[str] = []
     excluded_companies: list[str] = []
     max_age_days: int = Field(30, ge=1, le=365)
+    match_threshold: int = Field(70, ge=0, le=100)
     discovery_enabled: bool = True
     discovery_times: list[str] = Field(default=["09:00", "13:00", "18:00"], max_length=6)
     timezone: str | None = None  # IANA name, e.g. Asia/Kolkata; stored on the user
@@ -110,6 +111,7 @@ class JobOut(BaseModel):
     filter_reasons: list[str]
     duplicate_of_job_id: uuid.UUID | None
     discovered_at: datetime
+    match_score: int | None = None
 
 
 class JobDetail(JobOut):
@@ -120,3 +122,29 @@ class JobPage(BaseModel):
     items: list[JobOut]
     total: int
     counts: dict[str, int]
+
+
+class MatchOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    job_id: uuid.UUID
+    profile_version: int
+    match_score: int
+    threshold: int
+    score_breakdown: dict
+    eligibility_result: str
+    gates: list[dict]
+    matching_skills: list[str]
+    missing_requirements: list[str]
+    explanation: list[str]
+    jd_summary: dict
+    model_version: str
+    user_decision: str | None
+    user_feedback: str | None
+    created_at: datetime
+    disclaimer: str = "Internal job-fit estimate. Not an employer's ATS score; it can't guarantee interviews."
+
+
+class MatchReview(BaseModel):
+    decision: Literal["eligible", "skipped"] | None = None
+    feedback: Literal["good_match", "bad_match"] | None = None

@@ -1,6 +1,6 @@
 # ATS System
 
-AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever).
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
@@ -65,6 +65,10 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/jobs?status=&q=&active_only= | discovered / filtered / duplicate, with counts |
 | GET | /api/jobs/{id} | full description |
 | GET | /api/discovery/runs | run history with stats and per-source errors |
+| POST | /api/jobs/{id}/analyze | (re-)score a job against the approved profile |
+| GET | /api/jobs/{id}/match | latest score, breakdown, gates, skills, reasons |
+| POST | /api/jobs/{id}/review | `decision` eligible/skipped (refused if a hard requirement failed), `feedback` good/bad |
+| POST | /api/jobs/analyze-pending | score everything still unanalyzed |
 
 ## Resume extraction
 `EXTRACTOR=heuristic` (default) uses rules and section headings, no AI needed.
@@ -90,3 +94,19 @@ time zone) once each; a slot missed by up to 30 minutes still runs. Run a single
 - **Versioning:** every edit writes an immutable `candidate_profile_versions` snapshot so tailored resumes can cite the exact facts used (PRD 5.6).
 - **Approval gate:** any edit sets `is_approved=false`; later phases must refuse automation on an unapproved profile.
 - **Isolation:** every query filters by the token's user id; RLS adds a second layer.
+
+## Matching (Phase 4)
+The score is an **internal job-fit estimate, not an employer's ATS score**.
+
+- Parse the description (no AI): required vs preferred skills (section headings + "nice to have"/"a plus"), years, degree,
+  entry-level signals, and hard requirements (work authorization, visa sponsorship, "must be based in", licences/clearance).
+- Score: required skills 30, relevant experience 25, technical skills 20 (listed + shown in experience/projects),
+  responsibilities 15 (similarity of your experience to the duties), education 10.
+- Hard gates are separate from the score. A failed gate always skips the job; an unknown one (e.g. your work authorization
+  isn't in your profile) sends it to **Needs review**. Everything else: score ≥ threshold (default 70, set in Settings) → Eligible.
+- Freshers: on entry-level roles, internships and projects count; no professional experience isn't disqualifying.
+- Each result stores the profile version and `model_version`; re-analysis keeps history.
+- `EMBEDDER=ollama` uses local embeddings (`ollama pull nomic-embed-text`) for the responsibilities part; default is lexical.
+
+Check accuracy against labelled examples: `python -m app.services.matching.evaluate tests/data/match_cases.json`.
+Add real postings you've judged to that file to grow the set.

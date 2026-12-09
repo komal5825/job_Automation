@@ -114,8 +114,23 @@ def run_discovery(db: Session, user: User, trigger: str = "manual", slot: str | 
         if own_client:
             client.close()
 
+    # PRD 5.4 step 7: send new jobs to matching, if the profile is approved.
+    from app.services.matching.service import ProfileNotApproved, analyze_pending
+    try:
+        new_ids = db.scalars(select(UserJob.job_id).where(UserJob.run_id == run.id, UserJob.status == "discovered")).all()
+        if new_ids:
+            stats |= analyze_pending(db, user, job_ids=list(new_ids))
+    except ProfileNotApproved:
+        stats["awaiting_profile_approval"] = 1
+    except Exception:
+        db.rollback()
+        log.exception("Matching after discovery failed")
+        errors.append({"source": "matching", "error": "Matching failed; jobs stay in Discovered"})
+
     run.stats, run.errors, run.finished_at = stats, errors, utcnow()
-    run.status = "failed" if errors and len(errors) >= max(len(sources), 1) else "partial" if errors else "succeeded"
+    source_errors = [e for e in errors if e["source"] != "matching"]
+    run.status = ("failed" if source_errors and len(source_errors) >= max(len(sources), 1)
+                  else "partial" if errors else "succeeded")
     if not sources:
         run.status = "succeeded"
     db.commit()

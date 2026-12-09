@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1:8b"
 
+    embedder: str = "lexical"  # lexical | ollama
+    ollama_embed_model: str = "nomic-embed-text"
+
     enable_scheduler: bool = False
     http_timeout: float = 20.0
 
