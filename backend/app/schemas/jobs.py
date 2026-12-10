@@ -148,3 +148,35 @@ class MatchOut(BaseModel):
 class MatchReview(BaseModel):
     decision: Literal["eligible", "skipped"] | None = None
     feedback: Literal["good_match", "bad_match"] | None = None
+
+
+class TailoredOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    job_id: uuid.UUID
+    source_resume_id: uuid.UUID | None
+    match_id: uuid.UUID | None
+    profile_version: int
+    generated_content: dict
+    changes: list[dict]
+    warnings: list[str]
+    generation_version: str
+    reports: list[dict]
+    created_at: datetime
+
+
+class TailoredSummary(BaseModel):
+    id: uuid.UUID
+    job_id: uuid.UUID
+    job_title: str
+    company_name: str
+    profile_version: int
+    generation_version: str
+    n_changes: int
+    n_reports: int
+    created_at: datetime
+
+
+class InaccuracyReport(BaseModel):
+    section: str = Field(max_length=100)  # e.g. "skills", "experience[0]", "summary"
+    note: str = Field(min_length=1, max_length=1000)

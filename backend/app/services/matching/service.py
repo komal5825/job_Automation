@@ -40,7 +40,9 @@ def analyze(db: Session, user: User, job: Job, uj: UserJob, ctx) -> JobMatch:
                  gates=r.gates_dict(), matching_skills=r.matching_skills, missing_requirements=r.missing_skills,
                  explanation=r.reasons, jd_summary=r.jd_summary, model_version=r.model_version)
     db.add(m)
-    uj.status, uj.status_changed_at = r.eligibility, utcnow()
+    keep = uj.status == "resume_generated" and r.eligibility == "eligible"
+    if not keep:
+        uj.status, uj.status_changed_at = r.eligibility, utcnow()
     return m
 
 

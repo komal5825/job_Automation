@@ -1,6 +1,6 @@
 # ATS System
 
-AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine).
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
@@ -69,6 +69,11 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/jobs/{id}/match | latest score, breakdown, gates, skills, reasons |
 | POST | /api/jobs/{id}/review | `decision` eligible/skipped (refused if a hard requirement failed), `feedback` good/bad |
 | POST | /api/jobs/analyze-pending | score everything still unanalyzed |
+| POST | /api/jobs/{id}/tailor-resume | new tailored version for an eligible / needs-review job |
+| GET | /api/tailored-resumes[?job_id=] | list versions |
+| GET | /api/tailored-resumes/{id} | content, changes, warnings, reports |
+| GET | /api/tailored-resumes/{id}/download?format=pdf\|docx | file |
+| POST | /api/tailored-resumes/{id}/report | flag inaccurate content |
 
 ## Resume extraction
 `EXTRACTOR=heuristic` (default) uses rules and section headings, no AI needed.
@@ -110,3 +115,15 @@ The score is an **internal job-fit estimate, not an employer's ATS score**.
 
 Check accuracy against labelled examples: `python -m app.services.matching.evaluate tests/data/match_cases.json`.
 Add real postings you've judged to that file to grow the set.
+
+## Resume tailoring (Phase 5)
+Eligible jobs get a tailored resume automatically after matching (job status `resume_generated`); you can also generate one
+from the job panel. Every version is kept and linked to the profile version, master resume, match result and job.
+
+- Default (`TAILOR=deterministic`): skills the job asks for first, skill names in the job's wording when it's the same
+  skill (e.g. "Postgres" for PostgreSQL), most relevant projects (top 4) and bullets first. Names, companies, titles,
+  dates, degrees and certifications are copied verbatim.
+- `TAILOR=ollama`: also rewords the summary and bullets. Each rewrite is fact-checked and dropped (original kept, warning
+  shown) if it mentions a skill, number or credential that isn't in your profile.
+- Every change is listed with a reason in the preview. Output: PDF and DOCX, single column for ATS readability.
+- Your master resume file is never modified.

@@ -40,7 +40,7 @@ def list_jobs(db: DB, user: CurrentUser,
         .where(UserJob.user_id == user.id, Job.is_active if active_only else true()).group_by(UserJob.status)
     ).all())
     if status_:
-        base = base.where(UserJob.status == status_)
+        base = base.where(UserJob.status.in_([x.strip() for x in status_.split(",") if x.strip()]))
     if q:
         like = f"%{q.lower()}%"
         base = base.where(or_(func.lower(Job.job_title).like(like), func.lower(Job.company_name).like(like),

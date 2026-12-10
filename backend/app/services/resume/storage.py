@@ -19,6 +19,14 @@ def save(user_id: uuid.UUID, resume_id: uuid.UUID, file_type: str, data: bytes) 
     return rel.as_posix()
 
 
+def save_file(user_id: uuid.UUID, name: str, data: bytes) -> str:
+    rel = Path(str(user_id)) / "tailored" / name
+    path = _root() / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return rel.as_posix()
+
+
 def path_for(rel: str) -> Path:
     root = _root()
     path = (root / rel).resolve()

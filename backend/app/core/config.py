@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     embedder: str = "lexical"  # lexical | ollama
     ollama_embed_model: str = "nomic-embed-text"
 
+    tailor: str = "deterministic"  # deterministic | ollama
+
     enable_scheduler: bool = False
     http_timeout: float = 20.0
 

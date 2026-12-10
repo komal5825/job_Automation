@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MatchPanel from "@/components/MatchPanel";
+import TailoredPanel from "@/components/TailoredPanel";
 import { api, type JobDetail, type JobPage, type JobStatus, type Run } from "@/lib/api";
 
-const TABS: { key: JobStatus; label: string }[] = [
-  { key: "eligible", label: "Eligible" },
+const TABS: { key: string; label: string }[] = [
+  { key: "eligible,resume_generated", label: "Eligible" },
   { key: "needs_review", label: "Needs review" },
   { key: "skipped", label: "Skipped" },
   { key: "discovered", label: "Not analyzed" },
@@ -15,7 +16,7 @@ const TABS: { key: JobStatus; label: string }[] = [
 ];
 
 export default function JobsPage() {
-  const [tab, setTab] = useState<JobStatus>("eligible");
+  const [tab, setTab] = useState("eligible,resume_generated");
   const [q, setQ] = useState("");
   const [page, setPage] = useState<JobPage | null>(null);
   const [lastRun, setLastRun] = useState<Run | null>(null);
@@ -92,7 +93,7 @@ export default function JobsPage() {
         {TABS.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t.key ? "border-zinc-900 font-medium" : "border-transparent text-zinc-500"}`}>
-            {t.label} ({page?.counts[t.key] ?? 0})
+            {t.label} ({t.key.split(",").reduce((n, k) => n + (page?.counts[k as JobStatus] ?? 0), 0)})
           </button>
         ))}
         <input className="ml-auto rounded border px-2 py-1 text-sm" placeholder="Search title, company, location"
@@ -108,6 +109,7 @@ export default function JobsPage() {
                 <span className={`rounded px-1.5 text-sm font-semibold ${j.match_score >= 70 ? "bg-green-100 text-green-800" : "bg-zinc-100"}`}>{j.match_score}</span>
               )}
               <span className="font-medium">{j.job_title}</span>
+              {j.status === "resume_generated" && <span className="rounded bg-sky-100 px-1.5 text-xs text-sky-800">resume ready</span>}
               <span className="text-sm text-zinc-600">· {j.company_name}</span>
               <span className="ml-auto text-xs text-zinc-500">{j.source}</span>
             </div>
@@ -128,6 +130,8 @@ export default function JobsPage() {
             <p className="text-sm text-zinc-600">{open.company_name} · {open.location}</p>
             <a href={open.job_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm underline">View original posting</a>
             <div className="mt-4"><MatchPanel key={open.id} jobId={open.id} duplicate={open.status === "duplicate"} onChange={load} /></div>
+            <div className="mt-4"><TailoredPanel key={`t-${open.id}`} jobId={open.id}
+              canTailor={["eligible", "needs_review", "resume_generated"].includes(open.status)} onChange={load} /></div>
             <pre className="mt-4 whitespace-pre-wrap font-sans text-sm">{open.job_description}</pre>
           </aside>
         </div>

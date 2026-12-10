@@ -103,7 +103,7 @@ export type Resume = {
   created_at: string;
 };
 
-export type JobStatus = "discovered" | "filtered" | "duplicate" | "eligible" | "needs_review" | "skipped";
+export type JobStatus = "discovered" | "filtered" | "duplicate" | "eligible" | "needs_review" | "skipped" | "resume_generated";
 
 export type Job = {
   id: string;
@@ -186,3 +186,31 @@ export type Match = {
   created_at: string;
   disclaimer: string;
 };
+
+export type TailoredItem = { name?: string; title?: string; company?: string; start_date?: string | null;
+  end_date?: string | null; url?: string | null; bullets: string[]; source: string };
+
+export type Tailored = {
+  id: string;
+  job_id: string;
+  source_resume_id: string | null;
+  profile_version: number;
+  generated_content: {
+    header: { name: string | null; email?: string | null; phone?: string | null; location?: string | null; links: Link[] };
+    target: { job_title: string; company: string };
+    summary: string | null;
+    skills: string[];
+    experience: TailoredItem[];
+    projects: TailoredItem[];
+    education: Education[];
+    certifications: Certification[];
+  };
+  changes: { type: string; source: string; why: string; from?: unknown; to?: unknown }[];
+  warnings: string[];
+  generation_version: string;
+  reports: { section: string; note: string; reported_at: string }[];
+  created_at: string;
+};
+
+export type TailoredSummary = { id: string; job_id: string; job_title: string; company_name: string;
+  profile_version: number; generation_version: string; n_changes: number; n_reports: number; created_at: string };

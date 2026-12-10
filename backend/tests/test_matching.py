@@ -95,8 +95,9 @@ def test_discovery_auto_matches_and_review_flow(client, boards):
     approve_profile(client, h)
     run = client.post("/api/jobs/discover", headers=h).json()
     assert run["stats"]["eligible"] == 1 and run["stats"]["needs_review"] == 1 and run["stats"]["skipped"] == 1
+    assert run["stats"]["resumes_generated"] == 1
 
-    page = client.get("/api/jobs?status=eligible", headers=h).json()
+    page = client.get("/api/jobs?status=eligible,resume_generated", headers=h).json()
     job = page["items"][0]
     assert job["job_title"] == "Backend Engineer Intern" and job["match_score"] >= 70
     m = client.get(f"/api/jobs/{job['id']}/match", headers=h).json()
@@ -112,7 +113,8 @@ def test_discovery_auto_matches_and_review_flow(client, boards):
     review = client.get("/api/jobs?status=needs_review", headers=h).json()["items"][0]
     r = client.post(f"/api/jobs/{review['id']}/review", headers=h, json={"decision": "eligible", "feedback": "good_match"})
     assert r.status_code == 200 and r.json()["user_decision"] == "eligible"
-    assert client.get("/api/jobs", headers=h).json()["counts"]["eligible"] == 2
+    counts = client.get("/api/jobs", headers=h).json()["counts"]
+    assert counts["resume_generated"] == 1 and counts["eligible"] == 1
 
     # Re-analysis appends a new result and is visible as the latest
     first = client.get(f"/api/jobs/{job['id']}/match", headers=h).json()["id"]
@@ -124,7 +126,7 @@ def test_match_isolated_between_users(client, boards):
     a = setup_user(client)
     approve_profile(client, a)
     client.post("/api/jobs/discover", headers=a)
-    jid = client.get("/api/jobs?status=eligible", headers=a).json()["items"]
+    jid = client.get("/api/jobs?status=eligible,resume_generated", headers=a).json()["items"]
     any_id = jid[0]["id"] if jid else client.get("/api/jobs?status=skipped", headers=a).json()["items"][0]["id"]
     b = auth(make_token(uuid.uuid4()))
     assert client.get(f"/api/jobs/{any_id}/match", headers=b).status_code == 404

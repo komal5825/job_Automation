@@ -120,6 +120,9 @@ def run_discovery(db: Session, user: User, trigger: str = "manual", slot: str | 
         new_ids = db.scalars(select(UserJob.job_id).where(UserJob.run_id == run.id, UserJob.status == "discovered")).all()
         if new_ids:
             stats |= analyze_pending(db, user, job_ids=list(new_ids))
+            # Journey B step 7: eligible jobs receive tailored resumes.
+            from app.services.tailoring.service import tailor_eligible
+            stats["resumes_generated"] = tailor_eligible(db, user, job_ids=list(new_ids))
     except ProfileNotApproved:
         stats["awaiting_profile_approval"] = 1
     except Exception:
