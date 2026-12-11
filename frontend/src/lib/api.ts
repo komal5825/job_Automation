@@ -161,6 +161,10 @@ export type Preferences = {
   required_skills: string[];
   max_age_days: number;
   match_threshold: number;
+  automation_enabled: boolean;
+  auto_queue: boolean;
+  submit_mode: "review" | "auto";
+  daily_limit: number;
   discovery_enabled: boolean;
   discovery_times: string[];
   timezone: string;
@@ -214,3 +218,31 @@ export type Tailored = {
 
 export type TailoredSummary = { id: string; job_id: string; job_title: string; company_name: string;
   profile_version: number; generation_version: string; n_changes: number; n_reports: number; created_at: string };
+
+export type AppStatus = "queued" | "in_progress" | "awaiting_user_action" | "submitted" | "acknowledged" | "failed" | "expired";
+
+export type Application = {
+  id: string;
+  job_id: string;
+  tailored_resume_id: string | null;
+  status: AppStatus;
+  status_reason: string | null;
+  submission_timestamp: string | null;
+  submission_evidence: Record<string, string>;
+  platform_reference: string | null;
+  failure_reason: string | null;
+  created_at: string;
+  updated_at: string;
+  job_title: string | null;
+  company_name: string | null;
+  job_url: string | null;
+};
+
+export type AppEvent = { id: string; event_type: string; from_status: string | null; to_status: string | null;
+  actor: string; event_details: Record<string, unknown>; event_timestamp: string };
+
+export type ApplicationsPage = { items: Application[]; counts: Partial<Record<AppStatus, number>>;
+  submitted_today: number; daily_limit: number };
+
+export type AgentInfo = { id: string; agent_name: string; agent_version: string | null; status: string;
+  last_seen_at: string | null; created_at: string };

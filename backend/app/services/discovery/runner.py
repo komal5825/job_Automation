@@ -123,6 +123,8 @@ def run_discovery(db: Session, user: User, trigger: str = "manual", slot: str | 
             # Journey B step 7: eligible jobs receive tailored resumes.
             from app.services.tailoring.service import tailor_eligible
             stats["resumes_generated"] = tailor_eligible(db, user, job_ids=list(new_ids))
+            from app.services.applications.service import auto_queue
+            stats["queued"] = auto_queue(db, user, list(new_ids))
     except ProfileNotApproved:
         stats["awaiting_profile_approval"] = 1
     except Exception:

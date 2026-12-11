@@ -27,6 +27,10 @@ class PreferencesIn(BaseModel):
     excluded_companies: list[str] = []
     max_age_days: int = Field(30, ge=1, le=365)
     match_threshold: int = Field(70, ge=0, le=100)
+    automation_enabled: bool = False
+    auto_queue: bool = False
+    submit_mode: Literal["review", "auto"] = "review"
+    daily_limit: int = Field(30, ge=1, le=30)
     discovery_enabled: bool = True
     discovery_times: list[str] = Field(default=["09:00", "13:00", "18:00"], max_length=6)
     timezone: str | None = None  # IANA name, e.g. Asia/Kolkata; stored on the user

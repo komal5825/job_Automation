@@ -17,6 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/resume">Resume</Link>
             <Link href="/profile">Profile</Link>
             <Link href="/jobs">Jobs</Link>
+            <Link href="/applications">Applications</Link>
             <Link href="/settings">Settings</Link>
             <Link href="/login" className="ml-auto">Sign in</Link>
           </nav>

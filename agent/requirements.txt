@@ -1,0 +1,4 @@
+httpx==0.29.0
+playwright==1.66.0
+keyring==25.7.0  # optional: stores the agent token in the OS credential store
+pytest==9.2.0

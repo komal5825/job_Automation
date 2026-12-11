@@ -27,6 +27,11 @@ class JobPreferences(Base):
     excluded_companies: Mapped[list] = mapped_column(JSONType, default=list)
     max_age_days: Mapped[int] = mapped_column(Integer, default=30)
     match_threshold: Mapped[int] = mapped_column(Integer, default=70)
+    # Automation (PRD 5.7, 5.8, 13.3). Off until the user turns it on.
+    automation_enabled: Mapped[bool] = mapped_column(default=False)
+    auto_queue: Mapped[bool] = mapped_column(default=False)  # queue resume_generated jobs automatically
+    submit_mode: Mapped[str] = mapped_column(String(16), default="review")  # review: you click Submit | auto
+    daily_limit: Mapped[int] = mapped_column(Integer, default=30)
     discovery_enabled: Mapped[bool] = mapped_column(default=True)
     discovery_times: Mapped[list] = mapped_column(JSONType, default=lambda: list(DEFAULT_TIMES))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<div class="application-form"><form id="application-form" action="/lever/apply" onsubmit="event.preventDefault(); location.href='/lever/thanks.html'">
+  <ul>
+  <li class="application-question"><div class="application-label">Full name<span>✱</span></div><input name="name" required></li>
+  <li class="application-question"><div class="application-label">Email<span>✱</span></div><input name="email" required></li>
+  <li class="application-question"><div class="application-label">Phone</div><input name="phone"></li>
+  <li class="application-question"><div class="application-label">Current company</div><input name="org"></li>
+  <li class="application-question"><div class="application-label">LinkedIn URL</div><input name="urls[LinkedIn]"></li>
+  <li class="application-question"><div class="application-label">GitHub URL</div><input name="urls[GitHub]"></li>
+  <li class="application-question"><div class="application-label">Resume/CV<span>✱</span></div><input type="file" name="resume" required></li>
+  </ul>
+  <button id="btn-submit" type="submit">Submit application</button>
+</form></div>
+
+</body></html>

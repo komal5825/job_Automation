@@ -1,10 +1,11 @@
 # ATS System
 
-AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring).
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring), Phase 6 (applications + desktop agent).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
 backend/    FastAPI + SQLAlchemy 2 + Alembic (modular monolith)
+agent/      Desktop agent: Python + Playwright, runs on your computer (see agent/README.md)
 frontend/   Next.js 16 + React 19 + Tailwind 4 + Supabase Auth
 supabase/   Supabase CLI migrations (schema + RLS)
 ```
@@ -74,6 +75,12 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/tailored-resumes/{id} | content, changes, warnings, reports |
 | GET | /api/tailored-resumes/{id}/download?format=pdf\|docx | file |
 | POST | /api/tailored-resumes/{id}/report | flag inaccurate content |
+| POST | /api/applications/queue | queue a job with a tailored resume |
+| GET | /api/applications[?status=] · /{id} · /{id}/events | list, detail, audit trail |
+| PUT | /api/applications/{id}/status | manual update (submitted / acknowledged / failed, note required) |
+| POST | /api/applications/{id}/cancel · /retry | |
+| POST | /api/agent/register · GET /api/agents · DELETE /api/agents/{id} | pair / list / revoke agents |
+| | /api/agent/heartbeat, /tasks, /tasks/{id}/claim, /resume, /progress, /preflight, /awaiting-user, /complete, /fail | agent-only (`X-Agent-Token`) |
 
 ## Resume extraction
 `EXTRACTOR=heuristic` (default) uses rules and section headings, no AI needed.
@@ -127,3 +134,15 @@ from the job panel. Every version is kept and linked to the profile version, mas
   shown) if it mentions a skill, number or credential that isn't in your profile.
 - Every change is listed with a reason in the preview. Output: PDF and DOCX, single column for ATS readability.
 - Your master resume file is never modified.
+
+## Applications and the desktop agent (Phase 6)
+States: queued → in progress → (awaiting user action) → submitted → acknowledged, or failed / expired. Every change
+is logged with time, actor and reason. **Submitted** needs evidence: the confirmation page text and URL the agent saw,
+or your note when you mark it yourself.
+
+- Turn automation on in Settings (off by default). Choose review mode (you click Submit, default) or auto.
+- Daily limit (default 30, max 30) counts only submissions, resets at midnight in your time zone, and is rechecked
+  right before each submit along with: automation on, job still open, not already applied to the same role.
+- Tasks have 10-minute leases and a 72-hour lifetime. If the agent vanishes before submitting, the task is re-queued;
+  if it vanishes while submitting, you're asked to check instead (no double submissions).
+- See `agent/README.md` for setup and what the agent will and won't fill.

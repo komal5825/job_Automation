@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, type Preferences, type Source } from "@/lib/api";
+import { api, type AgentInfo, type Preferences, type Source } from "@/lib/api";
 
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const input = "w-full rounded border px-2 py-1.5 text-sm";
@@ -150,12 +150,90 @@ function PreferencesForm() {
   );
 }
 
+function Automation() {
+  const [p, setP] = useState<Preferences | null>(null);
+  const [agents, setAgents] = useState<AgentInfo[]>([]);
+  const [name, setName] = useState("My laptop");
+  const [token, setToken] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const loadAgents = () => api<AgentInfo[]>("/agents").then(setAgents).catch(() => {});
+  useEffect(() => { api<Preferences>("/preferences").then(setP).catch((e) => setMsg(e.message)); loadAgents(); }, []);
+  if (!p) return null;
+
+  async function save(next: Preferences) {
+    try { setP(await api<Preferences>("/preferences", { method: "PUT", body: JSON.stringify(next) })); setMsg("Saved."); }
+    catch (e) { setMsg((e as Error).message); }
+  }
+  async function pair(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await api<{ token: string }>("/agent/register", { method: "POST", body: JSON.stringify({ agent_name: name }) });
+    setToken(r.token);
+    loadAgents();
+  }
+  const server = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+  return (
+    <div className="space-y-4 rounded border bg-white p-6 text-sm">
+      <div className="flex items-center gap-3">
+        <h2 className="font-semibold">Application automation</h2>
+        <button onClick={() => save({ ...p, automation_enabled: !p.automation_enabled })}
+          className={`ml-auto rounded px-3 py-1.5 text-white ${p.automation_enabled ? "bg-red-700" : "bg-green-700"}`}>
+          {p.automation_enabled ? "Pause automation" : "Turn on automation"}
+        </button>
+      </div>
+      <p className="text-zinc-600">Status: <b>{p.automation_enabled ? "on" : "paused"}</b>. The desktop agent only works while this is on.</p>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={p.auto_queue} onChange={(e) => save({ ...p, auto_queue: e.target.checked })} />
+        Queue eligible jobs automatically once their tailored resume is ready
+      </label>
+      <label className="flex items-center gap-2">Submitting:
+        <select className="rounded border px-2 py-1" value={p.submit_mode} onChange={(e) => save({ ...p, submit_mode: e.target.value as Preferences["submit_mode"] })}>
+          <option value="review">I review and click Submit (recommended)</option>
+          <option value="auto">Agent submits when everything is filled from my profile</option>
+        </select>
+      </label>
+      <label className="flex items-center gap-2">Daily limit (successful submissions):
+        <input type="number" min={1} max={30} className="w-20 rounded border px-2 py-1" value={p.daily_limit}
+          onChange={(e) => setP({ ...p, daily_limit: Number(e.target.value) })} onBlur={() => save(p)} />
+      </label>
+      {msg && <p className="text-zinc-600">{msg}</p>}
+
+      <h3 className="pt-2 font-semibold">Desktop agent</h3>
+      <ul className="divide-y">
+        {agents.map((a) => (
+          <li key={a.id} className="flex items-center gap-3 py-2">
+            <span className="font-medium">{a.agent_name}</span>
+            <span className="text-zinc-500">{a.agent_version ? `v${a.agent_version}` : "never connected"}
+              {a.last_seen_at && ` · last seen ${new Date(a.last_seen_at).toLocaleString()}`}</span>
+            <button className="ml-auto text-red-600" onClick={async () => { await api(`/agents/${a.id}`, { method: "DELETE" }); loadAgents(); }}>Revoke</button>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={pair} className="flex gap-2">
+        <input className="flex-1 rounded border px-2 py-1.5" value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="rounded border px-3 py-1.5">Pair an agent</button>
+      </form>
+      {token && (
+        <div className="space-y-1 rounded bg-zinc-900 p-3 font-mono text-xs text-zinc-100">
+          <p className="font-sans text-amber-300">Copy this now; it won&apos;t be shown again.</p>
+          <p className="break-all">cd agent &amp;&amp; pip install -r requirements.txt</p>
+          <p className="break-all">python -m ats_agent login --server {server} --token {token}</p>
+          <p>python -m ats_agent browser   # sign in to job sites</p>
+          <p>python -m ats_agent run</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   return (
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">Settings</h1>
       <Sources />
       <PreferencesForm />
+      <Automation />
     </section>
   );
 }

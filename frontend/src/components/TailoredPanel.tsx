@@ -58,6 +58,18 @@ export default function TailoredPanel({ jobId, canTailor, onChange }: { jobId: s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState({ section: "skills", note: "" });
+  const [queued, setQueued] = useState<string | null>(null);
+
+  async function queueApp() {
+    setError(null);
+    try {
+      await api("/applications/queue", { method: "POST", body: JSON.stringify({ job_id: jobId }) });
+      setQueued("Queued. The desktop agent will pick it up; track it on the Applications page.");
+      onChange();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   useEffect(() => {
     api<TailoredSummary[]>(`/tailored-resumes?job_id=${jobId}`).then((v) => {
@@ -108,9 +120,11 @@ export default function TailoredPanel({ jobId, canTailor, onChange }: { jobId: s
         )}
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
+      {queued && <p className="text-sm text-green-700">{queued}</p>}
       {t && (
         <>
           <div className="flex gap-3 text-sm">
+            <button className="rounded bg-zinc-900 px-2 py-1 text-white" onClick={queueApp}>Queue application</button>
             <button className="underline" onClick={() => download(`/tailored-resumes/${t.id}/download?format=pdf`, `${name}.pdf`)}>Download PDF</button>
             <button className="underline" onClick={() => download(`/tailored-resumes/${t.id}/download?format=docx`, `${name}.docx`)}>Download DOCX</button>
           </div>
