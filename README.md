@@ -1,6 +1,6 @@
 # ATS System
 
-AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring), Phase 6 (applications + desktop agent).
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring), Phase 6 (applications + desktop agent), Phase 7 (dashboard).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
@@ -75,6 +75,7 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/tailored-resumes/{id} | content, changes, warnings, reports |
 | GET | /api/tailored-resumes/{id}/download?format=pdf\|docx | file |
 | POST | /api/tailored-resumes/{id}/report | flag inaccurate content |
+| GET | /api/analytics/overview · daily · weekly · platforms · companies · match-distribution · failures · responses | dashboard data (counted in your time zone) |
 | POST | /api/applications/queue | queue a job with a tailored resume |
 | GET | /api/applications[?status=] · /{id} · /{id}/events | list, detail, audit trail |
 | PUT | /api/applications/{id}/status | manual update (submitted / acknowledged / failed, note required) |
@@ -146,3 +147,9 @@ or your note when you mark it yourself.
 - Tasks have 10-minute leases and a 72-hour lifetime. If the agent vanishes before submitting, the task is re-queued;
   if it vanishes while submitting, you're asked to check instead (no double submissions).
 - See `agent/README.md` for setup and what the agent will and won't fill.
+
+## Dashboard (Phase 7)
+`/dashboard` shows today's counts (discovered, analyzed, eligible, resumes, submitted, pending, failed, skipped), daily and
+weekly trends, match-score distribution, applications by company and platform, failure reasons, and responses.
+Every number is counted from recorded events. Interviews, rejections and offers show **Unknown** until they are recorded
+(Phase 8), never 0. Each chart has a "Show table" toggle.

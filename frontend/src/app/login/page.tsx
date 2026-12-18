@@ -24,7 +24,7 @@ export default function LoginPage() {
     setBusy(false);
     if (error) return setMessage(error.message);
     if (mode === "signup" && !data.session) return setMessage("Check your email to confirm your account.");
-    router.push("/profile");
+    router.push("/dashboard");
     router.refresh();
   }
 

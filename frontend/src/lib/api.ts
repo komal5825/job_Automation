@@ -246,3 +246,17 @@ export type ApplicationsPage = { items: Application[]; counts: Partial<Record<Ap
 
 export type AgentInfo = { id: string; agent_name: string; agent_version: string | null; status: string;
   last_seen_at: string | null; created_at: string };
+
+export type DayCounts = { discovered: number; analyzed: number; eligible: number; resumes: number;
+  submitted: number; failed: number; skipped: number };
+export type Overview = { date: string; timezone: string; today: DayCounts & { pending: number };
+  needs_you: number; application_totals: Record<string, number>; total_jobs: number };
+export type DailyRow = DayCounts & { date: string };
+export type WeeklyRow = DayCounts & { week_start: string };
+export type PlatformRow = { platform: string; applications: number; submitted: number; failed: number };
+export type CompanyRow = { company: string; applications: number; submitted: number };
+export type MatchDistribution = { bins: { from: number; to: number; count: number }[]; analyzed: number;
+  average: number | null; threshold: number | null };
+export type FailureRow = { status: string; reason: string; count: number };
+export type Responses = { submitted_awaiting_response: number; acknowledged: number;
+  interview_invitations: number | null; rejections: number | null; offers: number | null; note: string };

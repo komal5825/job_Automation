@@ -10,7 +10,7 @@ export default function Home() {
       </p>
       <div className="flex gap-3">
         <Link href="/login" className="rounded bg-zinc-900 px-4 py-2 text-white">Get started</Link>
-        <Link href="/profile" className="rounded border px-4 py-2">My profile</Link>
+        <Link href="/dashboard" className="rounded border px-4 py-2">Dashboard</Link>
       </div>
     </section>
   );
