@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, type AppEvent, type Application, type ApplicationsPage, type AppStatus } from "@/lib/api";
+import { api, OUTCOME_KINDS, type AppEvent, type Application, type ApplicationsPage, type AppStatus, type Outcome, type OutcomeKind } from "@/lib/api";
 
 const TABS: { key: string; label: string }[] = [
   { key: "awaiting_user_action", label: "Needs you" },
@@ -15,6 +15,54 @@ const STYLE: Record<AppStatus, string> = {
   failed: "bg-red-100 text-red-800", expired: "bg-zinc-200",
 };
 const label = (s: string) => s.replace(/_/g, " ");
+const kindLabel = (k: string) => OUTCOME_KINDS.find(([v]) => v === k)?.[1] ?? label(k);
+
+function Outcomes({ app }: { app: Application }) {
+  const [rows, setRows] = useState<Outcome[]>([]);
+  const [kind, setKind] = useState<OutcomeKind>("interview_invited");
+  const [date, setDate] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const url = `/applications/${app.id}/outcomes`;
+  const load = useCallback(() => api<Outcome[]>(url).then(setRows).catch(() => {}), [url]);
+  useEffect(() => { load(); }, [load]);
+
+  async function add() {
+    setError(null);
+    try {
+      await api(url, { method: "POST", body: JSON.stringify({ kind, note: note || null, occurred_at: date ? new Date(date).toISOString() : null }) });
+      setNote(""); setDate(""); load();
+    } catch (e) { setError((e as Error).message); }
+  }
+  async function remove(id: string) {
+    await api(`${url}/${id}`, { method: "DELETE" }).catch((e) => setError(e.message));
+    load();
+  }
+  return (
+    <div className="space-y-2 border-t pt-3">
+      <h3 className="font-medium">Outcomes</h3>
+      {rows.length === 0 && <p className="text-zinc-500">None recorded. Dashboard shows “Unknown” until you add one.</p>}
+      <ul className="space-y-1">
+        {rows.map((o) => (
+          <li key={o.id} className="text-zinc-700">
+            <span className="text-zinc-400">{new Date(o.occurred_at).toLocaleDateString()}</span> <b>{kindLabel(o.kind)}</b>
+            {o.note && ` · ${o.note}`}
+            <button className="ml-2 text-xs text-red-700" onClick={() => remove(o.id)}>remove</button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="rounded border px-2 py-1" value={kind} onChange={(e) => setKind(e.target.value as OutcomeKind)}>
+          {OUTCOME_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <input type="date" className="rounded border px-2 py-1" max={new Date().toISOString().slice(0, 10)} value={date} onChange={(e) => setDate(e.target.value)} />
+        <input className="min-w-48 flex-1 rounded border px-2 py-1" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <button className="rounded border px-2 py-1" onClick={add}>Add outcome</button>
+      </div>
+      {error && <p className="text-red-600">{error}</p>}
+    </div>
+  );
+}
 
 function Detail({ app, onChange }: { app: Application; onChange: () => void }) {
   const [events, setEvents] = useState<AppEvent[]>([]);
@@ -61,6 +109,7 @@ function Detail({ app, onChange }: { app: Application; onChange: () => void }) {
         {["failed", "expired"].includes(app.status) && <button className="rounded border px-2 py-1" onClick={() => act(`/applications/${app.id}/retry`)}>Retry</button>}
       </div>
       {error && <p className="text-red-600">{error}</p>}
+      {(app.status === "submitted" || app.status === "acknowledged") && <Outcomes app={app} />}
     </div>
   );
 }

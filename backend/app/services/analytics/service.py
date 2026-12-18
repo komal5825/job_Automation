@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Application, Job, JobMatch, TailoredResume, User, UserJob
+from app.models import Application, ApplicationOutcome, Job, JobMatch, TailoredResume, User, UserJob
 
 METRICS = ("discovered", "analyzed", "eligible", "resumes", "submitted", "failed", "skipped")
 DONE = ("submitted", "acknowledged")
@@ -151,10 +151,21 @@ def failures(db: Session, user: User) -> list[dict]:
 
 
 def responses(db: Session, user: User) -> dict:
-    """Outcomes we can actually know. Interviews/rejections/offers become real once email or manual tracking
-    records them (Phase 8); until then they are None, meaning 'not tracked', never 0."""
+    """Outcomes we can actually know. Interviews/rejections/offers come from what you record (manual tracking).
+    Until you have recorded at least one outcome they are None, meaning 'not tracked', never 0."""
     n = lambda s: db.scalar(select(func.count(Application.id)).where(Application.user_id == user.id,  # noqa: E731
                                                                       Application.status == s)) or 0
+    tracked = (db.scalar(select(func.count(ApplicationOutcome.id)).where(ApplicationOutcome.user_id == user.id)) or 0) > 0
+
+    def apps_with(kinds: tuple[str, ...]) -> int | None:
+        if not tracked:
+            return None
+        return db.scalar(select(func.count(func.distinct(ApplicationOutcome.application_id))).where(
+            ApplicationOutcome.user_id == user.id, ApplicationOutcome.kind.in_(kinds))) or 0
+
     return {"submitted_awaiting_response": n("submitted"), "acknowledged": n("acknowledged"),
-            "interview_invitations": None, "rejections": None, "offers": None,
-            "note": "Interviews, rejections and offers appear once you record them or connect email tracking."}
+            "interview_invitations": apps_with(("interview_invited", "interview_completed")),
+            "rejections": apps_with(("rejected",)),
+            "offers": apps_with(("offer", "offer_accepted", "offer_declined")),
+            "note": "Counts are applications with at least one recorded outcome of that kind."
+                    if tracked else "Record interviews, rejections and offers on the Applications page to see them here."}

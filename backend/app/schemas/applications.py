@@ -107,3 +107,25 @@ class CompleteIn(BaseModel):
 class FailIn(BaseModel):
     error: str = Field(max_length=1000)
     retryable: bool = False
+
+
+OUTCOME_KINDS = ("recruiter_contact", "assessment", "interview_invited", "interview_completed", "rejected", "offer",
+                 "offer_accepted", "offer_declined", "withdrawn")
+OutcomeKind = Literal["recruiter_contact", "assessment", "interview_invited", "interview_completed", "rejected",
+                      "offer", "offer_accepted", "offer_declined", "withdrawn"]
+
+
+class OutcomeIn(BaseModel):
+    kind: OutcomeKind
+    occurred_at: datetime | None = None  # defaults to now
+    note: str | None = Field(None, max_length=1000)
+
+
+class OutcomeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    application_id: uuid.UUID
+    kind: str
+    occurred_at: datetime
+    note: str | None
+    source: str

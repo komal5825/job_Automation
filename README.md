@@ -1,6 +1,6 @@
 # ATS System
 
-AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring), Phase 6 (applications + desktop agent), Phase 7 (dashboard).
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring), Phase 6 (applications + desktop agent), Phase 7 (dashboard), Phase 8 (manual outcome tracking).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
@@ -75,6 +75,7 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/tailored-resumes/{id} | content, changes, warnings, reports |
 | GET | /api/tailored-resumes/{id}/download?format=pdf\|docx | file |
 | POST | /api/tailored-resumes/{id}/report | flag inaccurate content |
+| GET · POST · DELETE | /api/applications/{id}/outcomes[/{outcome_id}] | record recruiter contact, interviews, rejections, offers (submitted applications only) |
 | GET | /api/analytics/overview · daily · weekly · platforms · companies · match-distribution · failures · responses | dashboard data (counted in your time zone) |
 | POST | /api/applications/queue | queue a job with a tailored resume |
 | GET | /api/applications[?status=] · /{id} · /{id}/events | list, detail, audit trail |
@@ -151,5 +152,12 @@ or your note when you mark it yourself.
 ## Dashboard (Phase 7)
 `/dashboard` shows today's counts (discovered, analyzed, eligible, resumes, submitted, pending, failed, skipped), daily and
 weekly trends, match-score distribution, applications by company and platform, failure reasons, and responses.
-Every number is counted from recorded events. Interviews, rejections and offers show **Unknown** until they are recorded
+Every number is counted from recorded events. Interviews, rejections and offers show **Unknown** until you record an outcome
 (Phase 8), never 0. Each chart has a "Show table" toggle.
+
+## Outcome tracking (Phase 8)
+Open a submitted application on `/applications` and add outcomes: recruiter contact, assessment, interview invited or done,
+rejected, offer, offer accepted or declined, withdrawn. Each has a date (not in the future) and an optional note, and is
+written to the application's audit trail. Dashboard counts are applications with at least one outcome of that kind.
+Email reading (Gmail) is **not** built: `gmail.readonly` is a restricted scope that needs Google verification, and reading
+a mailbox needs its own privacy review first.

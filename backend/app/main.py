@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import agent, analytics, applications, auth, health, jobs, preferences, profile, resumes, sources, tailored
+from app.api.routes import agent, analytics, applications, auth, health, outcomes, jobs, preferences, profile, resumes, sources, tailored
 from app.core.config import get_settings
 
 
@@ -28,5 +28,5 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Agent-Token"],
 )
 
-for r in (health, auth, profile, resumes, preferences, sources, jobs, tailored, applications, agent, analytics):
+for r in (health, auth, profile, resumes, preferences, sources, jobs, tailored, applications, outcomes, agent, analytics):
     app.include_router(r.router, prefix="/api")

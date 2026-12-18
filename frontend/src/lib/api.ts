@@ -260,3 +260,11 @@ export type MatchDistribution = { bins: { from: number; to: number; count: numbe
 export type FailureRow = { status: string; reason: string; count: number };
 export type Responses = { submitted_awaiting_response: number; acknowledged: number;
   interview_invitations: number | null; rejections: number | null; offers: number | null; note: string };
+
+export const OUTCOME_KINDS = [
+  ["recruiter_contact", "Recruiter contact"], ["assessment", "Assessment"], ["interview_invited", "Interview invited"],
+  ["interview_completed", "Interview done"], ["rejected", "Rejected"], ["offer", "Offer"],
+  ["offer_accepted", "Offer accepted"], ["offer_declined", "Offer declined"], ["withdrawn", "Withdrawn"],
+] as const;
+export type OutcomeKind = (typeof OUTCOME_KINDS)[number][0];
+export type Outcome = { id: string; application_id: string; kind: OutcomeKind; occurred_at: string; note: string | null; source: string };
