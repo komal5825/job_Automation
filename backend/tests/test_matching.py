@@ -131,3 +131,11 @@ def test_match_isolated_between_users(client, boards):
     b = auth(make_token(uuid.uuid4()))
     assert client.get(f"/api/jobs/{any_id}/match", headers=b).status_code == 404
     assert client.post(f"/api/jobs/{any_id}/analyze", headers=b).status_code == 404
+
+
+def test_short_duties_section_falls_back_to_whole_description():
+    jd = parse_jd("Backend Engineer Intern",
+                  "About the role\nBuild payment APIs.\n\nRequirements\n- Python, SQL, REST APIs, Git\n- Experience with FastAPI and PostgreSQL")
+    assert "FastAPI" in jd.responsibilities_text
+    r = score_job(jd, build_candidate(FRESHER, TODAY))
+    assert r.breakdown["responsibilities"]["score"] > 0

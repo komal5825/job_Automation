@@ -78,6 +78,12 @@ def _sections(text: str) -> dict[str, list[str]]:
     return out
 
 
+def _duties(resp_lines: list[str], body: str) -> str:
+    """Duties text for similarity. A very short duties section says too little to compare, so use the whole description."""
+    resp = "\n".join(resp_lines)
+    return resp if len(re.findall(r"[a-z]{3,}", resp.lower())) >= 25 else body
+
+
 def parse_jd(title: str, text: str, extra_terms: list[str] | None = None) -> ParsedJD:
     sec = _sections(text)
     body = "\n".join(sec["required"] + sec["preferred"] + sec["resp"] + sec["none"])
@@ -111,7 +117,7 @@ def parse_jd(title: str, text: str, extra_terms: list[str] | None = None) -> Par
                        or bool(re.search(r"\b(fresher|entry[- ]level|new grad)", text, re.I)),
         is_senior=bool(SENIOR.search(title)),
         degree_level=degree, degree_equivalent_ok=bool(EQUIVALENT.search(req_text)),
-        responsibilities_text="\n".join(sec["resp"]) or body,
+        responsibilities_text=_duties(sec["resp"], body),
         work_auth=[m.group(0).strip() for m in AUTH.finditer(full)],
         location_requirement=loc.group(loc.lastindex).strip() if loc else None,
         licenses=sorted({m.group(0).lower() for m in LICENSE.finditer(text)}),

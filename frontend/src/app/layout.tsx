@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import NavAuth from "@/components/NavAuth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/jobs">Jobs</Link>
             <Link href="/applications">Applications</Link>
             <Link href="/settings">Settings</Link>
-            <Link href="/login" className="ml-auto">Sign in</Link>
+            <NavAuth />
           </nav>
         </header>
         <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-8">{children}</main>
