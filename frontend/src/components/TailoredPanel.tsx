@@ -23,7 +23,7 @@ function Preview({ t }: { t: Tailored }) {
         <section><h4 className="font-semibold">Experience</h4>
           {c.experience.map((e) => (
             <div key={e.source} className="mt-1">
-              <div><b>{e.title}, {e.company}</b> <span className="text-zinc-500">{dates(e)}</span></div>
+              <div><b>{e.title}, {e.company}</b> <span className="text-zinc-700">{dates(e)}</span></div>
               <ul className="list-disc pl-5">{e.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
             </div>
           ))}
@@ -40,7 +40,7 @@ function Preview({ t }: { t: Tailored }) {
       )}
       {c.education.length > 0 && (
         <section><h4 className="font-semibold">Education</h4>
-          {c.education.map((e, i) => <p key={i}>{[e.degree, e.institution].filter(Boolean).join(", ")} {dates(e) && <span className="text-zinc-500">({dates(e)})</span>}</p>)}
+          {c.education.map((e, i) => <p key={i}>{[e.degree, e.institution].filter(Boolean).join(", ")} {dates(e) && <span className="text-zinc-700">({dates(e)})</span>}</p>)}
         </section>
       )}
       {c.certifications.length > 0 && (
@@ -133,7 +133,7 @@ export default function TailoredPanel({ jobId, canTailor, onChange }: { jobId: s
             <summary className="cursor-pointer">What changed from your profile ({t.changes.length})</summary>
             <ul className="mt-1 list-disc pl-5 text-zinc-700">
               {t.changes.map((c, i) => (
-                <li key={i}>{c.why} <span className="text-zinc-400">({c.source})</span>
+                <li key={i}>{c.why} <span className="text-zinc-600">({c.source})</span>
                   {c.from !== undefined && <span className="block text-xs">“{fmt(c.from)}” → “{fmt(c.to)}”</span>}
                 </li>
               ))}
@@ -149,8 +149,8 @@ export default function TailoredPanel({ jobId, canTailor, onChange }: { jobId: s
               value={report.note} onChange={(e) => setReport({ ...report, note: e.target.value })} />
             <button className="rounded border px-2 py-1">Report inaccuracy</button>
           </form>
-          {t.reports.length > 0 && <p className="text-xs text-zinc-500">{t.reports.length} issue(s) reported on this version.</p>}
-          <p className="text-xs text-zinc-400">{t.generation_version} · profile v{t.profile_version} · your master resume is unchanged</p>
+          {t.reports.length > 0 && <p className="text-xs text-zinc-700">{t.reports.length} issue(s) reported on this version.</p>}
+          <p className="text-xs text-zinc-600">{t.generation_version} · profile v{t.profile_version} · your master resume is unchanged</p>
         </>
       )}
     </div>

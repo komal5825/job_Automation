@@ -67,7 +67,7 @@ export default function ResumePage() {
             <li key={r.id} className="flex items-center gap-3 px-4 py-3 text-sm">
               <span className="font-medium">{r.file_name}</span>
               {r.is_master && <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs text-sky-800">Master</span>}
-              <span className="text-zinc-500">{(r.size_bytes / 1024).toFixed(0)} KB · {new Date(r.created_at).toLocaleDateString()}</span>
+              <span className="text-zinc-700">{(r.size_bytes / 1024).toFixed(0)} KB · {new Date(r.created_at).toLocaleDateString()}</span>
               <span className="ml-auto flex gap-3">
                 <button className="underline" disabled={!!busy} onClick={() => parse(r.id)}>
                   {busy === r.id ? "…" : "Extract & review"}

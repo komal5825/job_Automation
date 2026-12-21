@@ -61,7 +61,7 @@ function Sources() {
         {sources.map((s) => (
           <li key={s.id} className="flex items-center gap-3 py-2">
             <span className="font-medium">{s.company_name}</span>
-            <span className="text-zinc-500">{s.provider}/{s.board_token} · {s.open_jobs ?? 0} open</span>
+            <span className="text-zinc-700">{s.provider}/{s.board_token} · {s.open_jobs ?? 0} open</span>
             {s.last_error && <span className="text-red-600">{s.last_error}</span>}
             <label className="ml-auto flex items-center gap-1">
               <input type="checkbox" checked={s.enabled}
@@ -89,7 +89,7 @@ function PreferencesForm() {
     }).catch((e) => setMsg(e.message));
   }, []);
 
-  if (!p) return <p className="text-sm text-zinc-500">{msg ?? "Loading…"}</p>;
+  if (!p) return <p className="text-sm text-zinc-700">{msg ?? "Loading…"}</p>;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -204,7 +204,7 @@ function Automation() {
         {agents.map((a) => (
           <li key={a.id} className="flex items-center gap-3 py-2">
             <span className="font-medium">{a.agent_name}</span>
-            <span className="text-zinc-500">{a.agent_version ? `v${a.agent_version}` : "never connected"}
+            <span className="text-zinc-700">{a.agent_version ? `v${a.agent_version}` : "never connected"}
               {a.last_seen_at && ` · last seen ${new Date(a.last_seen_at).toLocaleString()}`}</span>
             <button className="ml-auto text-red-600" onClick={async () => { await api(`/agents/${a.id}`, { method: "DELETE" }); loadAgents(); }}>Revoke</button>
           </li>

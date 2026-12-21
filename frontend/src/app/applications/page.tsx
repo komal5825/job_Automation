@@ -41,11 +41,11 @@ function Outcomes({ app }: { app: Application }) {
   return (
     <div className="space-y-2 border-t pt-3">
       <h3 className="font-medium">Outcomes</h3>
-      {rows.length === 0 && <p className="text-zinc-500">None recorded. Dashboard shows “Unknown” until you add one.</p>}
+      {rows.length === 0 && <p className="text-zinc-700">None recorded. Dashboard shows “Unknown” until you add one.</p>}
       <ul className="space-y-1">
         {rows.map((o) => (
           <li key={o.id} className="text-zinc-700">
-            <span className="text-zinc-400">{new Date(o.occurred_at).toLocaleDateString()}</span> <b>{kindLabel(o.kind)}</b>
+            <span className="text-zinc-600">{new Date(o.occurred_at).toLocaleDateString()}</span> <b>{kindLabel(o.kind)}</b>
             {o.note && ` · ${o.note}`}
             <button className="ml-2 text-xs text-red-700" onClick={() => remove(o.id)}>remove</button>
           </li>
@@ -89,10 +89,10 @@ function Detail({ app, onChange }: { app: Application; onChange: () => void }) {
       <ol className="space-y-1">
         {events.map((e) => (
           <li key={e.id} className="text-zinc-700">
-            <span className="text-zinc-400">{new Date(e.event_timestamp).toLocaleString()}</span>{" "}
+            <span className="text-zinc-600">{new Date(e.event_timestamp).toLocaleString()}</span>{" "}
             {e.from_status ? `${label(e.from_status)} → ` : ""}<b>{label(e.to_status ?? e.event_type)}</b>
             {typeof e.event_details.reason === "string" && ` · ${e.event_details.reason}`}
-            <span className="text-zinc-400"> ({e.actor.startsWith("agent") ? "agent" : e.actor})</span>
+            <span className="text-zinc-600"> ({e.actor.startsWith("agent") ? "agent" : e.actor})</span>
           </li>
         ))}
       </ol>
@@ -134,13 +134,13 @@ export default function ApplicationsPage() {
       <div className="flex gap-2 border-b">
         {TABS.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t.key ? "border-zinc-900 font-medium" : "border-transparent text-zinc-500"}`}>
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t.key ? "border-zinc-900 font-medium" : "border-transparent text-zinc-700"}`}>
             {t.label} ({count(t.key)})
           </button>
         ))}
       </div>
       <ul className="divide-y rounded border bg-white">
-        {page?.items.length === 0 && <li className="p-4 text-sm text-zinc-500">Nothing here.</li>}
+        {page?.items.length === 0 && <li className="p-4 text-sm text-zinc-700">Nothing here.</li>}
         {page?.items.map((a) => (
           <li key={a.id}>
             <button className="w-full p-4 text-left hover:bg-zinc-50" onClick={() => setOpen(open === a.id ? null : a.id)}>
@@ -150,7 +150,7 @@ export default function ApplicationsPage() {
                 <span className={`ml-auto rounded px-2 py-0.5 text-xs ${STYLE[a.status]}`}>{label(a.status)}</span>
               </div>
               {(a.status_reason || a.failure_reason) && <div className="mt-1 text-sm text-zinc-600">{a.status_reason ?? a.failure_reason}</div>}
-              <div className="text-xs text-zinc-400">Updated {new Date(a.updated_at).toLocaleString()}</div>
+              <div className="text-xs text-zinc-600">Updated {new Date(a.updated_at).toLocaleString()}</div>
             </button>
             {open === a.id && <Detail app={a} onChange={load} />}
           </li>

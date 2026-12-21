@@ -92,7 +92,7 @@ export default function JobsPage() {
       <div className="flex flex-wrap items-center gap-2 border-b">
         {TABS.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t.key ? "border-zinc-900 font-medium" : "border-transparent text-zinc-500"}`}>
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t.key ? "border-zinc-900 font-medium" : "border-transparent text-zinc-700"}`}>
             {t.label} ({t.key.split(",").reduce((n, k) => n + (page?.counts[k as JobStatus] ?? 0), 0)})
           </button>
         ))}
@@ -101,7 +101,7 @@ export default function JobsPage() {
       </div>
 
       <ul className="divide-y rounded border bg-white">
-        {page?.items.length === 0 && <li className="p-4 text-sm text-zinc-500">Nothing here yet.</li>}
+        {page?.items.length === 0 && <li className="p-4 text-sm text-zinc-700">Nothing here yet.</li>}
         {page?.items.map((j) => (
           <li key={j.id} className="cursor-pointer p-4 hover:bg-zinc-50" onClick={() => api<JobDetail>(`/jobs/${j.id}`).then(setOpen)}>
             <div className="flex items-baseline gap-2">
@@ -111,7 +111,7 @@ export default function JobsPage() {
               <span className="font-medium">{j.job_title}</span>
               {j.status === "resume_generated" && <span className="rounded bg-sky-100 px-1.5 text-xs text-sky-800">resume ready</span>}
               <span className="text-sm text-zinc-600">· {j.company_name}</span>
-              <span className="ml-auto text-xs text-zinc-500">{j.source}</span>
+              <span className="ml-auto text-xs text-zinc-700">{j.source}</span>
             </div>
             <div className="text-sm text-zinc-600">
               {[j.location, j.work_mode, j.employment_type, j.posted_at && `posted ${new Date(j.posted_at).toLocaleDateString()}`]

@@ -32,8 +32,8 @@ export default function MatchPanel({ jobId, duplicate, onChange }: { jobId: stri
     }
   }
 
-  if (state === "loading") return <p className="text-sm text-zinc-500">Loading match…</p>;
-  if (duplicate) return <p className="text-sm text-zinc-500">Duplicate listing: see the original job.</p>;
+  if (state === "loading") return <p className="text-sm text-zinc-700">Loading match…</p>;
+  if (duplicate) return <p className="text-sm text-zinc-700">Duplicate listing: see the original job.</p>;
 
   if (!m) {
     return (
@@ -54,14 +54,14 @@ export default function MatchPanel({ jobId, duplicate, onChange }: { jobId: stri
           {result.replace("_", " ")}{m.user_decision && " (your decision)"}
         </span>
       </div>
-      <p className="text-xs text-zinc-500">{m.disclaimer}</p>
+      <p className="text-xs text-zinc-700">{m.disclaimer}</p>
 
       <ul className="space-y-2 text-sm">
         {Object.entries(m.score_breakdown).map(([k, b]) => (
           <li key={k}>
-            <div className="flex justify-between"><span>{LABELS[k] ?? k} <span className="text-zinc-400">({b.weight}%)</span></span><span>{b.points} pts</span></div>
+            <div className="flex justify-between"><span>{LABELS[k] ?? k} <span className="text-zinc-600">({b.weight}%)</span></span><span>{b.points} pts</span></div>
             <div className="h-1.5 rounded bg-zinc-200"><div className="h-1.5 rounded bg-zinc-800" style={{ width: `${b.score}%` }} /></div>
-            <div className="text-xs text-zinc-500">{b.detail}</div>
+            <div className="text-xs text-zinc-700">{b.detail}</div>
           </li>
         ))}
       </ul>
@@ -83,7 +83,7 @@ export default function MatchPanel({ jobId, duplicate, onChange }: { jobId: stri
         <button className="ml-auto underline" onClick={() => call(`/jobs/${jobId}/analyze`)}>Re-analyze</button>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <p className="text-xs text-zinc-400">{m.model_version} · profile v{m.profile_version}</p>
+      <p className="text-xs text-zinc-600">{m.model_version} · profile v{m.profile_version}</p>
     </div>
   );
 }

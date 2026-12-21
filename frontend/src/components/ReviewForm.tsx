@@ -53,7 +53,7 @@ export default function ReviewForm({ extraction, onSave, saving }: {
   }
 
   const label = (k: Key, text: string) => (
-    <span className="text-sm font-medium">{text}<Badge c={conf[k]} />{edited.has(k) && <span className="ml-2 text-xs text-zinc-500">edited</span>}</span>
+    <span className="text-sm font-medium">{text}<Badge c={conf[k]} />{edited.has(k) && <span className="ml-2 text-xs text-zinc-700">edited</span>}</span>
   );
 
   function submit(e: React.FormEvent) {
@@ -72,7 +72,7 @@ export default function ReviewForm({ extraction, onSave, saving }: {
           {extraction.warnings.map((w) => <li key={w}>{w}</li>)}
         </ul>
       )}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-zinc-700">
         Extracted with {extraction.extractor}. Check every field: only what you approve is used for applications.
       </p>
 

@@ -16,14 +16,14 @@ function Tile({ label, value, hint, href }: { label: string; value: number | str
     <div className="rounded border bg-white p-4">
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
       <div className="text-sm text-zinc-600">{label}</div>
-      {hint && <div className="text-xs text-zinc-400">{hint}</div>}
+      {hint && <div className="text-xs text-zinc-600">{hint}</div>}
     </div>
   );
   return href ? <Link href={href} className="block hover:opacity-80">{body}</Link> : body;
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="py-6 text-center text-sm text-zinc-500">{text}</p>;
+  return <p className="py-6 text-center text-sm text-zinc-700">{text}</p>;
 }
 
 type Data = {
@@ -46,7 +46,7 @@ export default function DashboardPage() {
   }, []);
 
   if (error) return <p className="text-sm text-red-600">{error}</p>;
-  if (!d) return <p className="text-sm text-zinc-500">Loading…</p>;
+  if (!d) return <p className="text-sm text-zinc-700">Loading…</p>;
   const t = d.overview.today;
   const daily = d.daily.map((r) => ({ ...r, label: short(r.date) }));
   const weekly = d.weekly.map((r) => ({ ...r, label: short(r.week_start) }));
@@ -57,7 +57,7 @@ export default function DashboardPage() {
     <section className="space-y-6">
       <div className="flex items-baseline gap-3">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <span className="ml-auto text-sm text-zinc-500">Today in {d.overview.timezone}</span>
+        <span className="ml-auto text-sm text-zinc-700">Today in {d.overview.timezone}</span>
       </div>
 
       {d.overview.needs_you > 0 && (
@@ -176,7 +176,7 @@ export default function DashboardPage() {
             {d.failures.map((f) => (
               <li key={f.status + f.reason} className="flex items-center gap-3">
                 <span className="min-w-0 flex-1 truncate" title={f.reason}>{f.reason}</span>
-                <span className="text-xs text-zinc-500">{f.status}</span>
+                <span className="text-xs text-zinc-700">{f.status}</span>
                 <span className="w-8 text-right tabular-nums">{f.count}</span>
               </li>
             ))}
@@ -192,7 +192,7 @@ export default function DashboardPage() {
           {([["Interview invitations", d.responses.interview_invitations], ["Rejections", d.responses.rejections], ["Offers", d.responses.offers]] as const).map(
             ([label, v]) => <Tile key={label} label={label} value={v ?? "Unknown"} hint={v === null ? "not tracked yet" : undefined} />)}
         </div>
-        <p className="mt-3 text-xs text-zinc-500">{d.responses.note} Unknown never means zero.</p>
+        <p className="mt-3 text-xs text-zinc-700">{d.responses.note} Unknown never means zero.</p>
       </section>
     </section>
   );

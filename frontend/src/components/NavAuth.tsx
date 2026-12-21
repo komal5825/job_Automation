@@ -20,7 +20,7 @@ export default function NavAuth() {
   if (!email) return <Link href="/login" className="ml-auto">Sign in</Link>;
   return (
     <span className="ml-auto flex items-center gap-3">
-      <span className="text-zinc-500">{email}</span>
+      <span className="text-zinc-700">{email}</span>
       <button className="underline" onClick={async () => { await createClient().auth.signOut(); router.push("/login"); router.refresh(); }}>
         Sign out
       </button>
