@@ -13,7 +13,7 @@ Guiding rule from PRD §20: one reliable end-to-end workflow before more platfor
 | 6 | Desktop agent | **Done** (Python CLI agent; Tauri shell later) | Python agent (Playwright) first, Tauri shell later; register/heartbeat; task lease + idempotency key; pause on CAPTCHA/OTP/unknown field; `automation_tasks`, `desktop_agents` | Agent survives network drop without double submit |
 | 7 | Dashboard | **Done** | Daily overview, list, detail, Recharts analytics; unknown stays unknown | All PRD §15 dashboard criteria |
 | 8 | Outcomes | **Done (manual)**; Gmail deferred | `application_outcomes` table, outcome API + UI, real dashboard counts. Gmail still pending: Gmail (`gmail.readonly` is a restricted scope → Google verification) only after validation | Ambiguous emails require confirmation |
-| 9 | Pilot | | 3-5 users, metrics from §16, deletion/export, security review | |
+| 9 | Pilot | **Hardening done**; pilot itself is yours to run | 3-5 users, metrics from §16, deletion/export, security review | |
 
 State machine (§6) and `applications` / `application_events` tables land with Phase 6, with an audit row per transition.
 

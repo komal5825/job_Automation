@@ -1,6 +1,6 @@
 # ATS System
 
-AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring), Phase 6 (applications + desktop agent), Phase 7 (dashboard), Phase 8 (manual outcome tracking).
+AI-assisted job discovery and application tracking. Done so far: Phase 1 (scaffold, auth, candidate profile), Phase 2 (resume upload, extraction, review), Phase 3 (job discovery from Greenhouse + Lever), Phase 4 (matching engine), Phase 5 (resume tailoring), Phase 6 (applications + desktop agent), Phase 7 (dashboard), Phase 8 (manual outcome tracking), Phase 9 (data export/delete, hardening).
 See [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for phases 1-9 and open decisions.
 
 ```
@@ -76,6 +76,7 @@ cd backend && pytest     # uses SQLite + an HS256 test secret, no Supabase neede
 | GET | /api/tailored-resumes/{id}/download?format=pdf\|docx | file |
 | POST | /api/tailored-resumes/{id}/report | flag inaccurate content |
 | GET · POST · DELETE | /api/applications/{id}/outcomes[/{outcome_id}] | record recruiter contact, interviews, rejections, offers (submitted applications only) |
+| GET · POST | /api/account/export · /api/account/delete | download all your data as a zip; delete all your data (confirm with email) |
 | GET | /api/analytics/overview · daily · weekly · platforms · companies · match-distribution · failures · responses | dashboard data (counted in your time zone) |
 | POST | /api/applications/queue | queue a job with a tailored resume |
 | GET | /api/applications[?status=] · /{id} · /{id}/events | list, detail, audit trail |
@@ -161,3 +162,7 @@ rejected, offer, offer accepted or declined, withdrawn. Each has a date (not in 
 written to the application's audit trail. Dashboard counts are applications with at least one outcome of that kind.
 Email reading (Gmail) is **not** built: `gmail.readonly` is a restricted scope that needs Google verification, and reading
 a mailbox needs its own privacy review first.
+
+## Your data and security (Phase 9)
+Settings → Your data: download a zip of everything stored about you, or delete it all. Deleting keeps your Supabase sign-in
+account. See `docs/SECURITY.md` for what is protected and the known gaps (no rate limiting, no retention job yet).

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, type AgentInfo, type Preferences, type Source } from "@/lib/api";
+import { api, download, type AgentInfo, type Preferences, type Source } from "@/lib/api";
 
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const input = "w-full rounded border px-2 py-1.5 text-sm";
@@ -227,6 +227,42 @@ function Automation() {
   );
 }
 
+function YourData() {
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  async function remove() {
+    setMsg(null);
+    try {
+      await api("/account/delete", { method: "POST", body: JSON.stringify({ confirm_email: email }) });
+      setMsg("All your data here was deleted. Your sign-in account still exists.");
+      setEmail("");
+    } catch (e) { setMsg((e as Error).message); }
+  }
+  return (
+    <div className="space-y-3 rounded border bg-white p-4">
+      <h2 className="font-semibold">Your data</h2>
+      <p className="text-sm text-zinc-600">
+        Export everything we hold (profile, jobs, applications, outcomes, resume files) as a zip.
+        Agent tokens are never included.
+      </p>
+      <button className="rounded border px-3 py-1.5 text-sm" onClick={() => download("/account/export", "ats-export.zip").catch((e) => setMsg(e.message))}>
+        Download my data
+      </button>
+      <div className="space-y-2 border-t pt-3">
+        <p className="text-sm text-red-700">
+          Delete everything: profile, resumes, jobs, applications, outcomes and files. This cannot be undone.
+          Your sign-in account (Supabase) stays; remove it separately if you want.
+        </p>
+        <div className="flex gap-2">
+          <input className={input} placeholder="Type your account email to confirm" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="rounded border border-red-300 px-3 py-1.5 text-sm text-red-700" disabled={!email} onClick={remove}>Delete my data</button>
+        </div>
+      </div>
+      {msg && <p className="text-sm">{msg}</p>}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   return (
     <section className="space-y-6">
@@ -234,6 +270,7 @@ export default function SettingsPage() {
       <Sources />
       <PreferencesForm />
       <Automation />
+      <YourData />
     </section>
   );
 }
