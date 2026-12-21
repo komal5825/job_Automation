@@ -1,4 +1,5 @@
 """One discovery run for one user (PRD 5.4 steps 1-6). Matching (step 7+) arrives in Phase 4."""
+from datetime import timedelta, timezone
 import logging
 
 import httpx
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
 from app.models import DiscoveryRun, Job, JobPreferences, JobSource, User, UserJob
-from app.services.discovery import sources as src
+from app.services.discovery import apify, sources as src
 from app.services.discovery.filters import apply_filters
 from app.services.discovery.normalize import NormalizedJob
 
@@ -20,6 +21,13 @@ JOB_FIELDS = ("company_name", "job_title", "job_description", "job_url", "apply_
 
 class AlreadyRan(Exception):
     pass
+
+
+def _searched_today(s: JobSource, now) -> bool:
+    at = s.last_fetched_at
+    if at is None:
+        return False
+    return (at.astimezone(timezone.utc) if at.tzinfo else at).date() == now.date()
 
 
 def _upsert_job(db: Session, nj: NormalizedJob, now) -> tuple[Job, bool]:
@@ -81,8 +89,17 @@ def run_discovery(db: Session, user: User, trigger: str = "manual", slot: str | 
     try:
         for s in sources:
             now = utcnow()
+            paid = s.provider == "apify"
+            if paid and _searched_today(s, now):
+                continue  # paid: once a day (UTC)
             try:
-                fetched = src.FETCHERS[s.provider].fetch(client, s.board_token, s.company_name, s.region)
+                if paid:
+                    apify.searches(prefs)  # nothing to search: don't use up today's run
+                    s.last_fetched_at = now  # saved first, so a failed or parallel run can't bill twice
+                    db.commit()
+                    fetched = apify.search(client, s.board_token, prefs)
+                else:
+                    fetched = src.FETCHERS[s.provider].fetch(client, s.board_token, s.company_name, s.region)
             except src.SourceError as exc:
                 s.last_error = str(exc)[:500]
                 errors.append({"source": f"{s.provider}:{s.board_token}", "error": str(exc)})
@@ -100,7 +117,9 @@ def run_discovery(db: Session, user: User, trigger: str = "manual", slot: str | 
             closed = db.execute(
                 update(Job)
                 .where(Job.source == s.provider, Job.source_board == s.board_token, Job.is_active,
-                       Job.id.not_in(seen) if seen else true())
+                       Job.id.not_in(seen) if seen else true(),
+                       # A search shows only the top matches: close those unseen for 30 days.
+                       Job.last_seen_at < now - timedelta(days=30) if paid else true())
                 .values(is_active=False, closed_at=now)
             )
             stats["closed"] += closed.rowcount or 0

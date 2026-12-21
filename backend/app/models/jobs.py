@@ -46,7 +46,7 @@ class JobSource(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    provider: Mapped[str] = mapped_column(String(32))  # greenhouse | lever
+    provider: Mapped[str] = mapped_column(String(32))  # greenhouse | lever | website | apify
     board_token: Mapped[str] = mapped_column(String(100))
     company_name: Mapped[str] = mapped_column(String(200))
     region: Mapped[str] = mapped_column(String(8), default="us")  # lever: us | eu

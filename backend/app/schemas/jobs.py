@@ -62,10 +62,23 @@ class PreferencesOut(PreferencesIn):
 
 
 class SourceIn(BaseModel):
-    provider: Literal["greenhouse", "lever"]
-    board_token: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9._-]+$")
+    provider: Literal["greenhouse", "lever", "apify"]
+    country: str = Field(default="India", pattern=r"^[A-Za-z][A-Za-z ]{1,59}$")  # apify only
+    board_token: str = Field(min_length=1, max_length=500)  # board name, or a careers page link
     company_name: str | None = Field(default=None, max_length=200)
     region: Literal["us", "eu"] = "us"
+
+    @field_validator("board_token")
+    @classmethod
+    def _board_or_link(cls, v: str) -> str:
+        v = v.strip()
+        if is_link(v) or re.fullmatch(r"[A-Za-z0-9._-]{1,100}", v):
+            return v
+        raise ValueError("Enter a board name or a careers page link")
+
+
+def is_link(v: str) -> bool:
+    return re.match(r"(https?://|[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/)\S*$", v, re.I) is not None
 
 
 class SourcePatch(BaseModel):

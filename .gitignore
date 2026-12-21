@@ -6,3 +6,4 @@
 frontend/node_modules/
 frontend/.next/
 storage/
+supabase/.temp/

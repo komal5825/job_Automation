@@ -24,6 +24,9 @@ class Settings(BaseSettings):
 
     tailor: str = "deterministic"  # deterministic | ollama
 
+    apify_token: str = ""  # paid job board search; empty = off
+    apify_max_results: int = 20  # jobs per board per day
+
     enable_scheduler: bool = False
     http_timeout: float = 20.0
 

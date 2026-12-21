@@ -5,7 +5,7 @@ import uuid
 import httpx
 import pytest
 
-from app.services.discovery import sources as src
+from app.services.discovery import links, sources as src
 from app.services.discovery.normalize import canonical_url, dedupe_key, html_to_text
 from app.services.discovery.scheduler import due_slots
 from tests.conftest import auth, make_token
@@ -89,6 +89,76 @@ def test_add_source_validates_board(client, boards):
     assert client.post("/api/sources", headers=h, json={"provider": "greenhouse", "board_token": "ACME"}).status_code == 409
     bad = client.post("/api/sources", headers=h, json={"provider": "greenhouse", "board_token": "../x"})
     assert bad.status_code == 422
+
+
+@pytest.fixture
+def public_dns(monkeypatch):
+    ips = {"internal.example": "10.0.0.5"}
+    monkeypatch.setattr(links.socket, "getaddrinfo",
+                        lambda host, port: [(0, 0, 0, "", (ips.get(host, "93.184.216.34"), 0))])
+
+
+@pytest.mark.parametrize("link,expected", [
+    ("https://boards.greenhouse.io/Acme/jobs/1", ("greenhouse", "acme", "us")),
+    ("https://job-boards.greenhouse.io/acme", ("greenhouse", "acme", "us")),
+    ("https://boards.greenhouse.io/embed/job_board?for=acme", ("greenhouse", "acme", "us")),
+    ("jobs.lever.co/beta/a1", ("lever", "beta", "us")),
+    ("https://jobs.eu.lever.co/beta", ("lever", "beta", "eu")),
+])
+def test_direct_board_links_need_no_download(link, expected):
+    assert links.resolve(None, link) == expected
+
+
+def test_add_source_from_careers_page(client, monkeypatch, public_dns):
+    fb = FakeBoards()
+
+    def handler(request):
+        if request.url.host == "acme.example":
+            if request.url.path == "/jobs":
+                return httpx.Response(301, headers={"location": "/careers"})
+            return httpx.Response(200, text='<script src="https://boards.greenhouse.io/embed/job_board/js?for=acme">')
+        if request.url.host == "other.example":
+            return httpx.Response(200, text="<h1>Careers</h1>")
+        if request.url.host == "sneaky.example":
+            return httpx.Response(302, headers={"location": "http://internal.example/"})
+        assert request.url.host != "internal.example"
+        return fb.handler(request)
+
+    monkeypatch.setattr(src, "http_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    h = auth(make_token())
+    add = lambda link: client.post("/api/sources", headers=h, json={"provider": "lever", "board_token": link})
+    r = add("https://acme.example/jobs")
+    assert r.status_code == 201, r.text
+    assert r.json()["provider"] == "greenhouse" and r.json()["board_token"] == "acme"
+    r = add("https://other.example/careers")
+    assert r.status_code == 201 and r.json()["provider"] == "website" and r.json()["open_jobs"] == 0
+    assert "don't allow" in add("https://www.linkedin.com/jobs/").json()["detail"]
+    for bad in ("https://internal.example/", "https://sneaky.example/", "https://acme.example:8000/"):
+        r = add(bad)
+        assert r.status_code == 400 and "allowed" in r.json()["detail"], bad
+
+
+def test_website_jobs_are_read_from_job_data(client, monkeypatch, public_dns):
+    posting = {"@context": "https://schema.org", "@type": "JobPosting", "title": "Data Engineer",
+               "description": "<p>Python</p>", "datePosted": NOW.date().isoformat(),
+               "jobLocation": {"@type": "Place", "address": {"addressLocality": "Pune"}}}
+
+    def handler(request):
+        if request.url.path == "/careers":
+            return httpx.Response(200, text='<a href="/careers/data-engineer">Data Engineer</a>')
+        return httpx.Response(200, text=f'<script type="application/ld+json">{json.dumps(posting)}</script>')
+
+    monkeypatch.setattr(src, "http_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    h = auth(make_token())
+    r = client.post("/api/sources", headers=h, json={"provider": "greenhouse",
+                                                     "board_token": "https://www.acme.example/careers"})
+    assert r.status_code == 201, r.text
+    assert r.json()["company_name"] == "Acme" and r.json()["open_jobs"] == 1
+    run = client.post("/api/jobs/discover", headers=h).json()
+    assert run["status"] == "succeeded" and run["stats"]["new_jobs"] == 1
+    job = client.get("/api/jobs", headers=h).json()["items"][0]
+    assert job["job_title"] == "Data Engineer" and job["location"] == "Pune"
+    assert job["job_url"] == "https://www.acme.example/careers/data-engineer"
 
 
 def test_discovery_normalizes_filters_and_dedupes(client, boards):
@@ -198,3 +268,49 @@ def test_scheduler_tick_runs_each_slot_once(client, boards, monkeypatch):
     assert scheduler.tick(now + timedelta(minutes=1)) == 0
     runs = client.get("/api/discovery/runs", headers=h).json()
     assert [r["slot"] for r in runs] == ["2026-12-09 09:00"] and runs[0]["trigger"] == "schedule"
+
+
+def test_job_board_search(client, monkeypatch):
+    from app.core.config import get_settings
+    calls = []
+
+    def handler(request):
+        calls.append((json.loads(request.content), request.headers["authorization"], dict(request.url.params)))
+        row = {"status": "success", "source_id": "naukri", "title": "Data Engineer", "company_name": "Acme",
+               "platform_url": "https://www.naukri.com/view?id=1", "location": {"raw": "Pune"}, "job_type": "fulltime",
+               "published_date": NOW.date().isoformat()}
+        return httpx.Response(201, json=[row, {**row, "platform_url": "https://www.naukri.com/view?id=2",
+                                               "title": "Senior Data Engineer"},
+                                         {**row, "platform_url": "javascript:alert(1)"}, {"status": "not_found"}])
+
+    monkeypatch.setattr(src, "http_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    h = auth(make_token())
+    add = lambda board: client.post("/api/sources", headers=h, json={"provider": "apify", "board_token": board})
+    assert "APIFY_TOKEN" in add("Naukri.com").json()["detail"]
+    monkeypatch.setattr(get_settings(), "apify_token", "t0ken")
+    assert add("Monster").status_code == 400
+    assert add("Naukri.com").status_code == 201
+    assert add("Naukri.com").status_code == 409
+    assert not calls  # adding costs nothing
+
+    run = client.post("/api/jobs/discover", headers=h).json()  # no titles yet: no spend, day not used up
+    assert not calls and "job titles" in run["errors"][0]["error"]
+
+    client.put("/api/preferences", headers=h, json={"preferred_titles": ["Data Engineer"], "locations": ["Pune"]})
+    run = client.post("/api/jobs/discover", headers=h).json()
+    assert run["status"] == "succeeded" and run["stats"]["new_jobs"] == 2, run
+    body, authz, params = calls[0]
+    assert body == {"keyword": "Data Engineer", "country": "India", "platforms": ["Naukri.com"],
+                    "max_results": 20, "location": "Pune"}
+    assert authz == "Bearer t0ken" and params == {"maxTotalChargeUsd": "0.12"}
+    client.post("/api/jobs/discover", headers=h)
+    assert len(calls) == 1  # once a day
+    assert client.get("/api/sources", headers=h).json()[0]["open_jobs"] == 2
+
+    from sqlalchemy import select
+    from app.db.session import SessionLocal
+    from app.models import Job, User
+    from app.services.applications.service import Conflict, queue
+    with SessionLocal() as db:  # portal jobs are never handed to the agent
+        with pytest.raises(Conflict, match="yourself"):
+            queue(db, db.scalar(select(User)), db.scalar(select(Job.id)))

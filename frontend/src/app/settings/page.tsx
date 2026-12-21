@@ -6,10 +6,11 @@ import { api, download, type AgentInfo, type Preferences, type Source } from "@/
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const input = "w-full rounded border px-2 py-1.5 text-sm";
 const MODES = ["remote", "hybrid", "onsite"] as const;
+const BOARDS = ["Naukri.com", "LinkedIn", "Indeed", "foundit", "Glassdoor"];
 
 function Sources() {
   const [sources, setSources] = useState<Source[]>([]);
-  const [form, setForm] = useState({ provider: "greenhouse", board_token: "", company_name: "", region: "us" });
+  const [form, setForm] = useState({ provider: "greenhouse", board_token: "", company_name: "", region: "us", country: "India" });
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -22,7 +23,11 @@ function Sources() {
     setMsg(null);
     try {
       const s = await api<Source>("/sources", { method: "POST", body: JSON.stringify({ ...form, company_name: form.company_name || null }) });
-      setMsg(`Added ${s.company_name}: ${s.open_jobs} open jobs.`);
+      setMsg(s.provider === "apify"
+        ? `Added ${s.company_name}. It searches your preferred job titles on the next search, at most once a day.`
+        : s.provider === "website" && !s.open_jobs
+        ? `Added ${s.company_name}, but no readable jobs were found on that page. It will be checked again on each search.`
+        : `Added ${s.company_name}: ${s.open_jobs} open jobs.`);
       setForm({ ...form, board_token: "", company_name: "" });
       await load();
     } catch (err) {
@@ -34,18 +39,36 @@ function Sources() {
 
   return (
     <div className="space-y-4 rounded border bg-white p-6">
-      <h2 className="font-semibold">Companies you follow</h2>
+      <h2 className="font-semibold">Job sources</h2>
       <p className="text-sm text-zinc-600">
-        Use the board name from the company&apos;s careers URL: <code>boards.greenhouse.io/<b>name</b></code> or{" "}
-        <code>jobs.lever.co/<b>name</b></code>.
+        Paste any company&apos;s careers page link, or type a Greenhouse or Lever board name. With a link, the
+        dropdown is ignored. Other websites show jobs only if they publish job details for search engines.
       </p>
+      {form.provider === "apify" && (
+        <p className="text-sm text-amber-700">
+          Searches your preferred job titles (first 3) through Apify. This is paid, about $0.11 per board per day.
+          These boards don&apos;t permit automated collection, and you apply to their jobs yourself.
+        </p>
+      )}
       <form onSubmit={add} className="flex flex-wrap gap-2">
-        <select className="rounded border px-2 py-1.5 text-sm" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })}>
+        <select className="rounded border px-2 py-1.5 text-sm" value={form.provider}
+          onChange={(e) => setForm({ ...form, provider: e.target.value, board_token: e.target.value === "apify" ? BOARDS[0] : "" })}>
           <option value="greenhouse">Greenhouse</option>
           <option value="lever">Lever</option>
+          <option value="apify">Job board search (paid)</option>
         </select>
-        <input className="flex-1 rounded border px-2 py-1.5 text-sm" placeholder="Board name, e.g. razorpay" required
-          value={form.board_token} onChange={(e) => setForm({ ...form, board_token: e.target.value })} />
+        {form.provider === "apify" ? (
+          <>
+            <select className="rounded border px-2 py-1.5 text-sm" value={form.board_token} onChange={(e) => setForm({ ...form, board_token: e.target.value })}>
+              {BOARDS.map((b) => <option key={b}>{b}</option>)}
+            </select>
+            <input className="flex-1 rounded border px-2 py-1.5 text-sm" placeholder="Country, e.g. India" required
+              value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} />
+          </>
+        ) : (
+          <input className="flex-1 rounded border px-2 py-1.5 text-sm" placeholder="Careers link (https://…) or board name" required
+            value={form.board_token} onChange={(e) => setForm({ ...form, board_token: e.target.value })} />
+        )}
         <input className="flex-1 rounded border px-2 py-1.5 text-sm" placeholder="Company name (optional)"
           value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} />
         {form.provider === "lever" && (
@@ -61,7 +84,7 @@ function Sources() {
         {sources.map((s) => (
           <li key={s.id} className="flex items-center gap-3 py-2">
             <span className="font-medium">{s.company_name}</span>
-            <span className="text-zinc-500">{s.provider}/{s.board_token} · {s.open_jobs ?? 0} open</span>
+            <span className="text-zinc-500">{s.provider === "website" ? s.board_token : s.provider === "apify" ? "job board search" : `${s.provider}/${s.board_token}`} · {s.open_jobs ?? 0} open</span>
             {s.last_error && <span className="text-red-600">{s.last_error}</span>}
             <label className="ml-auto flex items-center gap-1">
               <input type="checkbox" checked={s.enabled}

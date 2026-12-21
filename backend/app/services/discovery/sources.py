@@ -121,3 +121,8 @@ class Lever:
 
 
 FETCHERS: dict[str, Fetcher] = {"greenhouse": Greenhouse(), "lever": Lever()}
+
+# Imported last: website.py builds on the names above.
+from app.services.discovery.website import Website  # noqa: E402
+
+FETCHERS["website"] = Website()

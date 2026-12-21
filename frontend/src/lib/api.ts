@@ -107,7 +107,7 @@ export type JobStatus = "discovered" | "filtered" | "duplicate" | "eligible" | "
 
 export type Job = {
   id: string;
-  source: "greenhouse" | "lever";
+  source: "greenhouse" | "lever" | "website" | "apify";
   company_name: string;
   job_title: string;
   job_url: string;
@@ -141,7 +141,7 @@ export type Run = {
 
 export type Source = {
   id: string;
-  provider: "greenhouse" | "lever";
+  provider: "greenhouse" | "lever" | "website" | "apify";
   board_token: string;
   company_name: string;
   region: "us" | "eu";

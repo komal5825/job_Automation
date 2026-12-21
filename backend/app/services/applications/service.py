@@ -7,6 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
+from app.services.discovery.links import is_job_portal
 from app.models import (Application, ApplicationEvent, AutomationTask, DesktopAgent, Job, JobPreferences,
                         TailoredResume, User, UserJob)
 
@@ -74,6 +75,8 @@ def queue(db: Session, user: User, job_id, actor: str = "user") -> Application:
     job, uj = row
     if not job.is_active:
         raise Conflict("This job is closed")
+    if is_job_portal(job.apply_url or job.job_url):
+        raise Conflict("Apply to this one yourself: LinkedIn, Naukri and Indeed don't allow automated applications")
     tr = db.scalar(select(TailoredResume).where(TailoredResume.user_id == user.id, TailoredResume.job_id == job.id)
                    .order_by(TailoredResume.created_at.desc()).limit(1))
     if tr is None or uj.status not in ("resume_generated", "eligible", "needs_review"):
